@@ -8,5 +8,8 @@ window.CAT_AJIL_FIREBASE_CONFIG = {
   projectId: "cat-ajil",
   storageBucket: "cat-ajil.appspot.com",
   messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  appId: "PASTE_APP_ID",
+  // After deploying functions/ (see SECURITY.md), paste your telegramAuth URL here.
+  // This turns on verified Telegram sign-in: players can then ONLY access their own data.
+  authEndpoint: ""
 };

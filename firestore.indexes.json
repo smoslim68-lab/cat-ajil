@@ -1,0 +1,1 @@
+{"fields":{},"indexes":[{"collectionGroup":"users","fields":[{"fieldPath":"totalEarned","order":"DESCENDING"}],"queryScope":"COLLECTION"}],"version":"1.5"}

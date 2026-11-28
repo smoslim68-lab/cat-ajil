@@ -1,0 +1,26 @@
+rules_version = '2';
+// Cat Ajil - TEMPORARY rules for local testing ONLY, before the auth function is deployed.
+// Still safer than wide open: content is read-only for clients, balances can't be
+// negative or absurd, withdrawals can only be created as "pending".
+// DO NOT use these in production with real TON. Switch to firestore.rules (strict).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /config/{docId}   { allow read: if true; allow write: if false; }
+    match /tasks/{taskId}   { allow read: if true; allow write: if false; }
+    match /store/{itemId}   { allow read: if true; allow write: if false; }
+    match /boosts/{boostId} { allow read: if true; allow write: if false; }
+    match /users/{userId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.coins is number
+        && request.resource.data.coins >= 0 && request.resource.data.coins <= 1000000000
+        && request.resource.data.ton is number && request.resource.data.ton >= 0;
+      allow delete: if false;
+    }
+    match /withdrawals/{withdrawalId} {
+      allow create: if request.resource.data.status == 'pending'
+        && request.resource.data.amountTon is number && request.resource.data.amountTon >= 0.5;
+      allow read, update, delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

@@ -22,6 +22,7 @@
 //   ... main game script listens for "catajil:remote-data" events.
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, addDoc, onSnapshot,
   collection, query, orderBy, limit, getDocs, serverTimestamp, increment
@@ -68,12 +69,32 @@ function applyConfig(c) {
   }
 }
 
-export function initCatAjilFirebase() {
+async function signInWithTelegram(app) {
+  // Verified sign-in: Telegram initData -> Cloud Function checks the signature
+  // with the secret bot token -> Firebase Custom Token (uid = Telegram id).
+  if (!cfg.authEndpoint) { console.warn("Cat Ajil: authEndpoint not set - running unauthenticated (testing rules only)."); return; }
+  try {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (!tg || !tg.initData) return;
+    const res = await fetch(cfg.authEndpoint, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ initData: tg.initData })
+    });
+    if (!res.ok) throw new Error("auth endpoint " + res.status);
+    const { token } = await res.json();
+    await signInWithCustomToken(getAuth(app), token);
+    console.log("Cat Ajil: verified Telegram sign-in complete.");
+  } catch (e) { console.warn("Cat Ajil: verified sign-in failed, data sync paused.", e); }
+}
+
+export async function initCatAjilFirebase() {
   if (!cfg || !cfg.apiKey || cfg.apiKey.startsWith("PASTE")) {
     console.warn("Cat Ajil: Firebase config not set - local-only mode. Paste your config into firebase-config.js");
     return null;
   }
-  db = getFirestore(initializeApp(cfg));
+  const app = initializeApp(cfg);
+  await signInWithTelegram(app);
+  db = getFirestore(app);
 
   onSnapshot(doc(db, "config", "app"), s => { remote.config = s.exists() ? s.data() : {}; applyConfig(remote.config); emit(); });
   onSnapshot(doc(db, "config", "economy"), s => { remote.economy = s.exists() ? s.data() : {}; emit(); });

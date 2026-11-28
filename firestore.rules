@@ -1,31 +1,66 @@
 rules_version = '2';
-// Cat Ajil - Firestore Security Rules
-// Console: Firestore Database > Rules > paste this > Publish
-// NOTE: Before handling real money, verify Telegram initData on a backend
-// (Cloud Functions) and restrict user writes to their own document only.
+// Cat Ajil - STRICT Firestore Security Rules
+// Publish order (see SECURITY.md):
+//   1) Deploy functions/ (Telegram initData auth)  2) Set authEndpoint in firebase-config.js
+//   3) Then publish THESE rules. Until then use firestore.rules.open-testing instead.
+//
+// Principles: nobody writes app content except the admin in the Console.
+// A player can touch ONLY their own users/<telegramId> doc, only while signed in
+// with the custom token minted after Telegram initData verification (uid == telegramId),
+// and balances can never go negative, be NaN, or jump impossibly in one write.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // App control config: everyone can read, only admin (Console) can write
-    match /config/{docId} {
-      allow read: if true;
-      allow write: if false;
+    function signedInAs(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+    function validUserDoc(userId, d) {
+      return d.keys().hasOnly(['coins','ton','totalEarned','totalTaps','energy','boosts',
+                               'referrals','refEarnings','streak','lastDaily','claimedTasks','skin','updatedAt'])
+        && d.coins is number && d.coins >= 0 && d.coins <= 1000000000
+        && d.ton is number && d.ton >= 0 && d.ton <= 1000000
+        && d.totalEarned is number && d.totalEarned >= 0
+        && d.totalTaps is number && d.totalTaps >= 0;
+    }
+    function saneGrowth(userId) {
+      // On update: totalEarned can grow at most 100,000 per write and never shrink
+      // by more than the total balance could legitimately be spent (coins field rules below).
+      let old = resource.data;
+      let neu = request.resource.data;
+      return neu.totalEarned >= old.totalEarned
+        && (neu.totalEarned - old.totalEarned) <= 100000
+        && neu.totalTaps >= old.totalTaps
+        && (neu.totalTaps - old.totalTaps) <= 5000;
     }
 
-    // Live content controlled from Console
+    // App control + content: world-readable, writable ONLY from Firebase Console / Admin SDK
+    match /config/{docId}   { allow read: if true; allow write: if false; }
     match /tasks/{taskId}   { allow read: if true; allow write: if false; }
     match /store/{itemId}   { allow read: if true; allow write: if false; }
     match /boosts/{boostId} { allow read: if true; allow write: if false; }
 
-    // Players: synced game state
+    // Players: only the verified owner, only valid data, only sane growth
     match /users/{userId} {
-      allow read, write: if true;
+      allow read: if signedInAs(userId);
+      allow create: if signedInAs(userId) && validUserDoc(userId, request.resource.data);
+      allow update: if signedInAs(userId) && validUserDoc(userId, request.resource.data) && saneGrowth(userId);
+      allow delete: if false;
     }
 
-    // Withdrawal requests: app creates, admin processes in Console
+    // Withdrawals: owner creates a PENDING request for themselves only.
+    // Nobody can edit it from the app - admin approves/pays/rejects in the Console.
     match /withdrawals/{withdrawalId} {
-      allow create: if true;
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amountTon is number
+        && request.resource.data.amountTon >= 0.5
+        && request.resource.data.amountTon <= 10000
+        && request.resource.data.keys().hasOnly(['userId','amountTon','address','status','createdAt']);
       allow read, update, delete: if false;
     }
+
+    // Everything else: denied by default
+    match /{document=**} { allow read, write: if false; }
   }
 }

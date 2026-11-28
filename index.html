@@ -508,7 +508,23 @@ document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",(
 
 /* ================= TAP GAME ================= */
 const coinBtn = document.getElementById("tap-coin"), zone = document.getElementById("tap-zone");
+/* Anti-cheat: max 15 taps/sec, perfectly-even auto-clicker intervals are ignored.
+   Real balance authority is the server (Firebase + initData auth) - see SECURITY.md. */
+let _tapTimes = [], _suspicious = 0;
+function tapAllowed(){
+  const now = Date.now();
+  _tapTimes = _tapTimes.filter(t => now - t < 1000);
+  if (_tapTimes.length >= 15){ _suspicious++; return false; }
+  if (_tapTimes.length >= 5){
+    const gaps = []; for (let i=1;i<_tapTimes.length;i++) gaps.push(_tapTimes[i]-_tapTimes[i-1]);
+    const avg = gaps.reduce((a,b)=>a+b,0)/gaps.length;
+    const variance = gaps.reduce((a,b)=>a+Math.pow(b-avg,2),0)/gaps.length;
+    if (variance < 4 && avg > 20){ _suspicious++; if (_suspicious > 3) return false; }
+  }
+  _tapTimes.push(now); return true;
+}
 coinBtn.addEventListener("pointerdown", e=>{
+  if (!tapAllowed()){ return; }
   const cost = 1;
   if (S.energy < cost){ toast("Out of energy. Wait for recharge or buy a refill in the Store."); haptic("error"); return; }
   S.energy -= cost;
