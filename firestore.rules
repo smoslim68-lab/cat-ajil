@@ -1,0 +1,31 @@
+rules_version = '2';
+// Cat Ajil - Firestore Security Rules
+// Console: Firestore Database > Rules > paste this > Publish
+// NOTE: Before handling real money, verify Telegram initData on a backend
+// (Cloud Functions) and restrict user writes to their own document only.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // App control config: everyone can read, only admin (Console) can write
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Live content controlled from Console
+    match /tasks/{taskId}   { allow read: if true; allow write: if false; }
+    match /store/{itemId}   { allow read: if true; allow write: if false; }
+    match /boosts/{boostId} { allow read: if true; allow write: if false; }
+
+    // Players: synced game state
+    match /users/{userId} {
+      allow read, write: if true;
+    }
+
+    // Withdrawal requests: app creates, admin processes in Console
+    match /withdrawals/{withdrawalId} {
+      allow create: if true;
+      allow read, update, delete: if false;
+    }
+  }
+}
