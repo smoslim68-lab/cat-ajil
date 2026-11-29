@@ -133,25 +133,43 @@ function startPresence(telegramId) {
 
 /* ---------- User cloud sync (full state) ---------- */
 let syncTimer = null;
+let lastWriteAt = 0;
+let pendingSync = null;
 export function syncUser(telegramId, state) {
   if (!db || !telegramId) return;
   startPresence(telegramId);
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(async () => {
-    try {
-      await setDoc(doc(db, "users", String(telegramId)), {
-        coins: Math.floor(state.coins || 0), ton: state.ton || 0,
-        totalEarned: Math.floor(state.totalEarned || 0), totalTaps: state.totalTaps || 0,
-        energy: Math.floor(state.energy || 0), boosts: state.boosts || {},
-        referrals: state.referrals || 0, refEarnings: state.refEarnings || 0,
-        streak: state.streak || 0, lastDaily: state.lastDaily || null,
-        claimedTasks: state.claimedTasks || {}, skin: state.skin || "gold",
-        lastSeen: serverTimestamp(), online: true,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-    } catch (e) { console.warn("Cat Ajil sync failed", e); }
-  }, 1200);
+  pendingSync = [telegramId, state];
+  // Throttle, never starve: the game calls save() every second, so a pure
+  // debounce would postpone the write forever. Write at once when the last
+  // write is 3s+ old; otherwise schedule exactly one trailing write.
+  const since = Date.now() - lastWriteAt;
+  if (since >= 3000) { flushSync(); return; }
+  if (!syncTimer) syncTimer = setTimeout(flushSync, 3000 - since);
 }
+
+async function flushSync() {
+  syncTimer = null;
+  if (!pendingSync) return;
+  const [telegramId, state] = pendingSync;
+  pendingSync = null;
+  lastWriteAt = Date.now();
+  try {
+    await setDoc(doc(db, "users", String(telegramId)), {
+      coins: Math.floor(state.coins || 0), ton: state.ton || 0,
+      totalEarned: Math.floor(state.totalEarned || 0), totalTaps: state.totalTaps || 0,
+      energy: Math.floor(state.energy || 0), boosts: state.boosts || {},
+      referrals: state.referrals || 0, refEarnings: state.refEarnings || 0,
+      streak: state.streak || 0, lastDaily: state.lastDaily || null,
+      claimedTasks: state.claimedTasks || {}, skin: state.skin || "gold",
+      lastSeen: serverTimestamp(), online: true,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+  } catch (e) { console.warn("Cat Ajil sync failed", e); }
+}
+
+// Land the latest state when the player closes or hides the game.
+window.addEventListener("pagehide", () => { if (pendingSync) flushSync(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && pendingSync) flushSync(); });
 
 export async function loadUser(telegramId) {
   if (!db || !telegramId) return null;
