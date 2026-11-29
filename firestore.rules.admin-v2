@@ -1,0 +1,41 @@
+rules_version = '2';
+// Cat Ajil - rules v2: open-testing player rules + ADMIN access for the
+// Admin Control Panel (admin.html). The admin signs in with Google in the
+// panel; only the owner Gmail below gets full control. Players stay
+// anonymous and keep the same limited rights as the open-testing rules.
+// Publish these in Firebase Console > Firestore Database > Rules to
+// activate the panel's write access. (Strict per-player auth still comes
+// later with the Blaze telegramAuth function - see firestore.rules.)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == "smoslim68@gmail.com";
+    }
+
+    match /config/{docId}   { allow read: if true; allow write: if isAdmin(); }
+    match /tasks/{taskId}   { allow read: if true; allow write: if isAdmin(); }
+    match /store/{itemId}   { allow read: if true; allow write: if isAdmin(); }
+    match /boosts/{boostId} { allow read: if true; allow write: if isAdmin(); }
+
+    match /users/{userId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        || (request.resource.data.coins is number
+            && request.resource.data.coins >= 0 && request.resource.data.coins <= 1000000000
+            && request.resource.data.ton is number && request.resource.data.ton >= 0);
+      allow delete: if isAdmin();
+    }
+
+    match /withdrawals/{withdrawalId} {
+      allow create: if request.resource.data.status == 'pending'
+        && request.resource.data.amountTon is number && request.resource.data.amountTon >= 0.5;
+      allow read, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
