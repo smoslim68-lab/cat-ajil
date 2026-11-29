@@ -24,7 +24,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, addDoc, onSnapshot,
+  getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, onSnapshot,
   collection, query, orderBy, limit, getDocs, serverTimestamp, increment
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -114,10 +114,28 @@ export async function initCatAjilFirebase() {
   return db;
 }
 
+/* ---------- Presence heartbeat (powers "Active now" in the admin panel) ---------- */
+let presenceId = null, presenceTimer = null;
+function startPresence(telegramId) {
+  if (presenceId === String(telegramId)) return;
+  presenceId = String(telegramId);
+  const beat = async () => {
+    if (!db || document.hidden) return;
+    try { await updateDoc(doc(db, "users", presenceId), { lastSeen: serverTimestamp(), online: true }); } catch (e) {}
+  };
+  beat();
+  clearInterval(presenceTimer);
+  presenceTimer = setInterval(beat, 25000);
+  const goOffline = () => { if (db) updateDoc(doc(db, "users", presenceId), { online: false, lastSeen: serverTimestamp() }).catch(() => {}); };
+  window.addEventListener("pagehide", goOffline);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) goOffline(); else beat(); });
+}
+
 /* ---------- User cloud sync (full state) ---------- */
 let syncTimer = null;
 export function syncUser(telegramId, state) {
   if (!db || !telegramId) return;
+  startPresence(telegramId);
   clearTimeout(syncTimer);
   syncTimer = setTimeout(async () => {
     try {
@@ -128,6 +146,7 @@ export function syncUser(telegramId, state) {
         referrals: state.referrals || 0, refEarnings: state.refEarnings || 0,
         streak: state.streak || 0, lastDaily: state.lastDaily || null,
         claimedTasks: state.claimedTasks || {}, skin: state.skin || "gold",
+        lastSeen: serverTimestamp(), online: true,
         updatedAt: serverTimestamp()
       }, { merge: true });
     } catch (e) { console.warn("Cat Ajil sync failed", e); }
