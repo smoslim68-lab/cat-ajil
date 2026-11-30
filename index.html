@@ -450,11 +450,12 @@ const LEVELS = [
 ];
 const DAILY_REWARDS = [500,1000,2000,3500,5000,7500,15000];
 
+const HAD_SAVED_STATE = !!localStorage.getItem("catajil_state_v1");
 let S = JSON.parse(localStorage.getItem("catajil_state_v1") || "null") || {
   coins: 1250, ton: 0, totalEarned: 1250, totalTaps: 0,
   energy: 1000, tapPower: 1,
   boosts: { multitap:0, energy:0, recharge:0, autobot:0 },
-  referrals: 0, refEarnings: 0, referredBy: startParam.startsWith("ref_") ? startParam : null,
+  referrals: 0, refEarnings: 0, referredBy: startParam.startsWith("ref_") ? startParam : null, referralCredited: false,
   claimedTasks: {}, owned: {}, skin: "gold",
   streak: 0, lastDaily: null, lastSeen: Date.now(),
   boostUntil: 0, boostMult: 1, turboUntil: 0,
@@ -462,6 +463,13 @@ let S = JSON.parse(localStorage.getItem("catajil_state_v1") || "null") || {
   tx: [{type:"bonus", label:"Welcome bonus", amount:"+1,250", coin:true, time:Date.now()}]
 };
 if (S.skin === "neon") document.getElementById("tap-coin").classList.add("neon");
+
+/* Referral bridge (trial): mark a genuinely new referred player at first load.
+   The credit itself runs once Firebase is ready (see below); the hosted bot
+   backend replaces this bridge later. */
+if (tgUser && S.referredBy && !S.referralCredited && !HAD_SAVED_STATE && !localStorage.getItem("catajil_ref_credited_v1")) {
+  localStorage.setItem("catajil_ref_pending_v1", "1");
+}
 
 const maxEnergy = () => 1000 + S.boosts.energy * 500;
 const rechargeRate = () => 1 + S.boosts.recharge;              // energy per second
@@ -931,6 +939,43 @@ window.addEventListener("catajil:remote-data", e => {
   if (r.config && typeof r.config.minWithdrawTon === "number") CONFIG.minWithdrawTon = r.config.minWithdrawTon;
   render();
 });
+
+/* ================= REFERRAL BRIDGE (trial) =================
+   Credits the referrer once when a brand-new player arrives via ref_<id>.
+   Guards: real Telegram user, first-ever load on this device, valid referrer
+   (not self), one-time local flags, and the player's cloud doc must not
+   already show a credited referral. */
+async function runReferralBridge(){
+  if (!localStorage.getItem("catajil_ref_pending_v1") || S.referralCredited) return;
+  const F = window.CatAjilFirebase;
+  const refId = String(S.referredBy || "").replace("ref_", "");
+  if (!F || !refId || refId === String(myId)) { localStorage.removeItem("catajil_ref_pending_v1"); return; }
+  try {
+    const mine = await F.loadUser(myId);
+    if (mine && mine.referralCredited) {
+      S.referralCredited = true;
+      localStorage.setItem("catajil_ref_credited_v1", "1");
+      localStorage.removeItem("catajil_ref_pending_v1");
+      save(); return;
+    }
+    const remote = F.getRemote() || {};
+    const bonus = (remote.economy && remote.economy.referralBonus) || 2500;
+    await F.creditReferral(refId, bonus);
+    S.referralCredited = true;
+    localStorage.setItem("catajil_ref_credited_v1", "1");
+    localStorage.removeItem("catajil_ref_pending_v1");
+    save();
+  } catch(e) { /* pending flag kept; retried on next load */ }
+}
+(function referralBridgeBoot(){
+  let tries = 0;
+  const iv = setInterval(() => {
+    tries++;
+    const F = window.CatAjilFirebase;
+    if (F && F.getRemote() && F.getRemote().config) { clearInterval(iv); runReferralBridge(); }
+    else if (tries > 40) clearInterval(iv);
+  }, 500);
+})();
 
 /* ================= INIT ================= */
 render(); renderTasks("all"); renderFriends(); renderBoosts(); renderStore("all"); renderWallet();

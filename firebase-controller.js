@@ -159,6 +159,7 @@ async function flushSync() {
       totalEarned: Math.floor(state.totalEarned || 0), totalTaps: state.totalTaps || 0,
       energy: Math.floor(state.energy || 0), boosts: state.boosts || {},
       referrals: state.referrals || 0, refEarnings: state.refEarnings || 0,
+      referredBy: state.referredBy || null, referralCredited: !!state.referralCredited,
       streak: state.streak || 0, lastDaily: state.lastDaily || null,
       claimedTasks: state.claimedTasks || {}, skin: state.skin || "gold",
       lastSeen: serverTimestamp(), online: true,
@@ -179,10 +180,14 @@ export async function loadUser(telegramId) {
 
 export async function creditReferral(referrerTelegramId, bonusCoins) {
   if (!db || !referrerTelegramId) return;
-  await setDoc(doc(db, "users", String(referrerTelegramId)), {
+  const ref = doc(db, "users", String(referrerTelegramId));
+  const snap = await getDoc(ref);
+  const payload = {
     coins: increment(bonusCoins), totalEarned: increment(bonusCoins),
     referrals: increment(1), refEarnings: increment(bonusCoins), updatedAt: serverTimestamp()
-  }, { merge: true });
+  };
+  if (!snap.exists()) payload.ton = 0; // security rules require a ton field when creating a user doc
+  await setDoc(ref, payload, { merge: true });
 }
 
 /* ---------- Withdrawals: app creates, admin approves in Console ---------- */
