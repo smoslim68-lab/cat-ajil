@@ -16,7 +16,7 @@ window.CAT_AJIL_FIREBASE_CONFIG = {
   apiKey: "PASTE_FIREBASE_WEB_API_KEY_HERE",        // 👈 এখানে পেস্ট করুন (AIza... দিয়ে শুরু)
   authDomain: "cat-ajil.firebaseapp.com",
   projectId: "cat-ajil",
-  storageBucket: "cat-ajil.appspot.com",
-  messagingSenderId: "104760807702439299425",
-  appId: "PASTE_FIREBASE_WEB_APP_ID_HERE"           // 👈 এখানে পেস্ট করুন (1:1047608...:web:...)
+  storageBucket: "cat-ajil.firebasestorage.app",
+  messagingSenderId: "307366337355",
+  appId: "1:307366337355:web:8ef09cb90cf1806cda26ce"           // 👈 এখানে পেস্ট করুন (1:1047608...:web:...)
 };

@@ -7,7 +7,7 @@
    ================================================================ */
 window.CAT_AJIL_CONFIG = {
   // 👇 এখানে আপনার Worker URL পেস্ট করুন (npx wrangler deploy শেষে যে URL দেখায়)
-  apiUrl: "PASTE_YOUR_WORKER_URL_HERE",          // যেমন: https://catajil-api.yourname.workers.dev
+  apiUrl: "https://catajil-api.smoslim68.workers.dev",          // যেমন: https://catajil-api.yourname.workers.dev
 
   botUsername: "CatAjilBot",                     // your bot username, without @
   appShortName: "app",                           // mini app short name in BotFather
