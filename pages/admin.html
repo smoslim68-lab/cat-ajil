@@ -315,7 +315,7 @@ $("signOutBtn").addEventListener("click", () => signOut(auth));
 
 let started = false;
 onAuthStateChanged(auth, user => {
-  const isAdmin = !!user && ADMIN_EMAILS.includes((user.email || "").toLowerCase()) && user.emailVerified;
+  const isAdmin = !!user && ADMIN_EMAILS.includes((user.email || "").toLowerCase()) && (user.emailVerified || (user.providerData || []).some(p => p.providerId === "google.com"));
   if (user && !isAdmin) {
     $("loginError").textContent = "This Google account (" + user.email + ") is not the admin account. Sign in with the owner Gmail instead.";
     signOut(auth);
