@@ -280,7 +280,7 @@ label{font-size:12px;color:var(--muted);font-weight:700}
   <!-- ================= FRIENDS / REFERRALS ================= -->
   <section class="page" id="page-friends">
     <div class="sec-title"><svg class="icon" style="color:var(--cyan)"><use href="#i-users"/></svg> Invite Friends</div>
-    <p class="sec-sub">Earn <b style="color:#fff">2,500 coins</b> for every friend, plus <b style="color:#fff">10% of their tap earnings</b> forever. Premium users give double.</p>
+    <p class="sec-sub">Earn <b style="color:#fff">2,500 coins</b> for every friend who joins through your link.</p>
     <div class="stat-grid">
       <div class="card"><b id="ref-count">0</b><span>Friends Invited</span></div>
       <div class="card"><b id="ref-earned" style="color:var(--gold)">0</b><span>Coins Earned From Refs</span></div>
@@ -304,7 +304,7 @@ label{font-size:12px;color:var(--muted);font-weight:700}
   <!-- ================= LEADERBOARD ================= -->
   <section class="page" id="page-rank">
     <div class="sec-title"><svg class="icon" style="color:var(--gold)"><use href="#i-trophy"/></svg> Leaderboard</div>
-    <p class="sec-sub">Top tappers share a weekly prize pool of <b style="color:#fff">1,000 TON</b>.</p>
+    <p class="sec-sub">See who taps the most and climb to the top.</p>
     <div class="tabs" id="rank-tabs">
       <button class="active" data-rtab="global">Global</button>
       <button data-rtab="friends">Friends</button>
@@ -714,7 +714,7 @@ function renderFriends(){
   });
   const names = ["Alex","Maria","John","Sofia","David","Emma","Liam","Olivia"];
   const fl = document.getElementById("friend-list");
-  if (!S.referrals){ fl.innerHTML = '<div class="card empty">No friends yet. Share your link and start earning 10% of everything they tap.</div>'; return; }
+  if (!S.referrals){ fl.innerHTML = '<div class="card empty">No friends yet. Share your link and earn 2,500 coins for every friend who joins.</div>'; return; }
   fl.innerHTML = "";
   for (let i=0;i<Math.min(S.referrals,8);i++){
     const earned = 1250 + i*640;
