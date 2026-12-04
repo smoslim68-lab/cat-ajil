@@ -13,7 +13,7 @@
       কপি করে নিচের দুটি লাইনে পেস্ট করুন।
    ================================================================ */
 window.CAT_AJIL_FIREBASE_CONFIG = {
-  apiKey: "PASTE_FIREBASE_WEB_API_KEY_HERE",        // 👈 এখানে পেস্ট করুন (AIza... দিয়ে শুরু)
+  apiKey: "AIzaSyDVarpk546vEny0r5Jt9s7GnlC-havhsCc",        // 👈 এখানে পেস্ট করুন (AIza... দিয়ে শুরু)
   authDomain: "cat-ajil.firebaseapp.com",
   projectId: "cat-ajil",
   storageBucket: "cat-ajil.firebasestorage.app",
