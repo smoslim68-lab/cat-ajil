@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// ================================================================
+// CAT AJIL — Firestore Security Rules (FULLY LOCKED)
+// ================================================================
+// No client (browser / mini app / any API key) can read, create,
+// update or delete ANY document. All data access happens through
+// the Cloudflare Worker using the Firebase service account
+// (the service account bypasses these rules by design).
+// ================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

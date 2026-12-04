@@ -1,0 +1,22 @@
+/* ================================================================
+   Firebase web config — AUTHENTICATION ONLY (admin panel login)
+   ================================================================
+   এই ফাইল শুধু admin panel-এর "Continue with Google" লগইনের জন্য।
+   এখানে কোনো database বা secret নেই:
+   - Web API key হলো পাবলিক identifier (কাউকে ডেটা দেয় না)
+   - Firestore rules সম্পূর্ণ বন্ধ (allow read, write: if false),
+     তাই এই key দিয়ে কেউ কোনো ডেটা দেখতে/বদলাতে পারবে না।
+   - সব ডেটা শুধু Cloudflare Worker পড়ে/লেখে (service account দিয়ে)।
+
+   👇 Firebase Console → Project settings (⚙️) → General →
+      "Your apps" → Web app → Config — সেখান থেকে apiKey ও appId
+      কপি করে নিচের দুটি লাইনে পেস্ট করুন।
+   ================================================================ */
+window.CAT_AJIL_FIREBASE_CONFIG = {
+  apiKey: "PASTE_FIREBASE_WEB_API_KEY_HERE",        // 👈 এখানে পেস্ট করুন (AIza... দিয়ে শুরু)
+  authDomain: "cat-ajil.firebaseapp.com",
+  projectId: "cat-ajil",
+  storageBucket: "cat-ajil.appspot.com",
+  messagingSenderId: "104760807702439299425",
+  appId: "PASTE_FIREBASE_WEB_APP_ID_HERE"           // 👈 এখানে পেস্ট করুন (1:1047608...:web:...)
+};

@@ -1,0 +1,17 @@
+name = "catajil-api"
+main = "src/worker.js"
+compatibility_date = "2025-11-01"
+
+# ---------------- NON-SECRET SETTINGS (safe to keep in this file) ----------------
+[vars]
+FIREBASE_PROJECT_ID = "cat-ajil"
+APP_URL = "https://cat-ajil.pages.dev"
+ADMIN_EMAIL = "smoslim68@gmail.com"
+
+# ---------------- SECRETS (set once with the command below, from the worker folder) ----------------
+#   npx wrangler secret bulk secrets.json
+#
+# secrets.json contains:
+#   BOT_TOKEN                 -> your Telegram bot API token
+#   FIREBASE_SERVICE_ACCOUNT -> the full Firebase service-account JSON
+#   WEBHOOK_SECRET           -> random key used by the Telegram webhook + setup page

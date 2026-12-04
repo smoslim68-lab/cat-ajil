@@ -1,0 +1,74 @@
+================================================================
+ CAT AJIL — Environment Variables (Cloudflare) — কপি-পেস্ট লিস্ট
+================================================================
+
+■■■ 1) CLOUDFLARE WORKER — SECRETS (গোপন তথ্য) ■■■
+   বসানোর সবচেয়ে সহজ উপায় (worker ফোল্ডারে গিয়ে এক কমান্ড):
+       npx wrangler secret bulk secrets.json
+   (secrets.json ফাইলে নিজের নতুন value গুলো বসাতে হবে -
+    Roman ওই ফাইল থেকে ফাঁস হওয়া পুরনো key গুলো সরিয়ে দিয়েছে।)
+
+── BOT_TOKEN ──
+PASTE_YOUR_NEW_BOT_TOKEN_HERE (আগের token-টা ফাঁস হয়ে গেছে - BotFather-এ revoke করে নতুন নিন)
+
+── FIREBASE_SERVICE_ACCOUNT ──
+(worker/secrets.json ফাইলের ভিতরে পুরো JSON এক লাইনে আছে —
+ ওই ফাইল থেকেই বসান; নিজে টাইপ করার দরকার নেই।
+ Dashboard দিয়ে বসাতে চাইলে: Workers & Pages → catajil-api →
+ Settings → Variables and Secrets → Add → Type: Secret →
+ Name: FIREBASE_SERVICE_ACCOUNT → Value: secrets.json ফাইলের
+ FIREBASE_SERVICE_ACCOUNT এর ভিতরের পুরো JSON string।)
+
+── WEBHOOK_SECRET ──
+Catajil-Wh2026-Xk92mQ4vR7
+
+
+■■■ 2) CLOUDFLARE WORKER — [vars] (wrangler.toml এ আগেই বসানো) ■■■
+
+FIREBASE_PROJECT_ID = cat-ajil
+APP_URL             = https://cat-ajil.pages.dev
+ADMIN_EMAIL         = smoslim68@gmail.com
+
+(আপনার Pages এর ঠিকানা অন্য হলে শুধু APP_URL বদলে wrangler deploy
+ আবার চালান।)
+
+
+■■■ 3) CLOUDFLARE PAGES — কোনো environment variable লাগে না ■■■
+   Pages পুরোপুরি static। শুধু এই ফাইলগুলোতে হাত দিতে হবে:
+
+   pages/config.js
+   ├── apiUrl:  আপনার Worker URL পেস্ট করুন
+   │            যেমন: https://catajil-api.<আপনার-নাম>.workers.dev
+   └── (বাকি সব আগেই ঠিক আছে)
+
+   pages/firebase-config.js
+   ├── apiKey:  Firebase Console → Project settings → General →
+   │            Your apps → Web app → Config থেকে "apiKey" কপি করে পেস্ট
+   └── appId:   একই জায়গা থেকে "appId" কপি করে পেস্ট
+                (authDomain/projectId/senderId আগেই ঠিক করা আছে)
+
+
+■■■ 4) FIREBASE (frontend-এ শুধু AUTH লাগে, ডেটা নয়) ■■■
+
+   Firestore Rules (firebase/firestore.rules ফাইলের মতো হবে):
+       rules_version = '2';
+       service cloud.firestore {
+         match /databases/{database}/documents {
+           match /{document=**} { allow read, write: if false; }
+         }
+       }
+   → Firebase Console → Firestore Database → Rules → পেস্ট → Publish
+
+   Authentication → Sign-in method:
+       Google      → Enabled (আগেই করেছেন)
+       Anonymous   → দরকার নেই (on থাকলেও সমস্যা নেই)
+
+   Authentication → Settings → Authorized domains:
+       cat-ajil.pages.dev  → Add করুন (না থাকলে Google লগইন কাজ করবে না)
+
+
+■■■ 5) মনে রাখার নিয়ম ■■■
+   - BOT_TOKEN ও service account key কখনো index.html / admin.html /
+     config.js / api.js — কোনো frontend ফাইলে রাখবেন না।
+   - এগুলো শুধু Cloudflare Worker-এর secrets-এ থাকবে।
+   - zip ফাইল / secrets.json কাউকে শেয়ার করবেন না।

@@ -1,0 +1,12 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": { ".read": false, ".write": false },
+    "withdrawals": { ".read": false, ".write": false },
+    "config": { ".read": false, ".write": false },
+    "tasks": { ".read": false, ".write": false },
+    "store": { ".read": false, ".write": false },
+    "boosts": { ".read": false, ".write": false }
+  }
+}

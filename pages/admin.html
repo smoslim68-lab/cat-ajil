@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cat Ajil - Admin Control Panel</title>
+<style>
+  :root{ --bg:#070812; --panel:#101223; --panel2:#161832; --line:#262850; --txt:#eef0ff; --mut:#9aa0c3; --gold:#f5b942; --cyan:#2dd4ff; --green:#34d399; --red:#f87171; --violet:#7c5cff; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; min-height:100vh; }
+  button{ font-family:inherit; cursor:pointer; }
+  input,select,textarea{ font-family:inherit; background:var(--panel2); border:1px solid var(--line); color:var(--txt); border-radius:10px; padding:8px 10px; font-size:14px; width:100%; }
+  input:focus,select:focus,textarea:focus{ outline:2px solid var(--violet); border-color:transparent; }
+  label{ font-size:12px; color:var(--mut); display:block; margin-bottom:5px; font-weight:600; letter-spacing:.02em; }
+  .icon{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .icon.sm{ width:15px; height:15px; }
+  /* ---------- login ---------- */
+  #loginView{ min-height:100vh; display:grid; place-items:center; padding:20px; }
+  .loginCard{ background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:36px 30px; max-width:400px; width:100%; text-align:center; }
+  .loginCard .logo{ width:74px; height:74px; border-radius:50%; margin:0 auto 16px; background:radial-gradient(circle at 35% 30%, #ffe9a8, #f5b942 55%, #c47f17); display:grid; place-items:center; color:#5b3a05; }
+  .loginCard h1{ font-size:24px; margin-bottom:6px; }
+  .loginCard p{ color:var(--mut); font-size:14px; margin-bottom:22px; line-height:1.5; }
+  .gbtn{ display:flex; align-items:center; justify-content:center; gap:10px; width:100%; background:#fff; color:#1f2430; border:none; font-weight:700; font-size:15px; padding:13px; border-radius:13px; }
+  .gbtn:hover{ background:#e8ebff; }
+  #loginError{ color:var(--red); font-size:13px; margin-top:14px; min-height:18px; line-height:1.45; }
+  /* ---------- shell ---------- */
+  #appView{ display:none; }
+  header{ position:sticky; top:0; z-index:20; background:rgba(7,8,18,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .headerIn{ max-width:1180px; margin:0 auto; padding:12px 16px; display:flex; align-items:center; gap:12px; }
+  .brand{ display:flex; align-items:center; gap:10px; font-weight:800; font-size:17px; }
+  .brand .dot{ width:34px; height:34px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #ffe9a8, #f5b942 55%, #c47f17); display:grid; place-items:center; color:#5b3a05; }
+  .liveTag{ display:flex; align-items:center; gap:6px; font-size:12px; color:var(--green); font-weight:700; }
+  .liveTag i{ width:8px; height:8px; border-radius:50%; background:var(--green); display:inline-block; animation:pulse 1.6s infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.3} }
+  .spacer{ flex:1; }
+  .adminMail{ font-size:13px; color:var(--mut); }
+  .btn{ background:var(--violet); color:#fff; border:none; font-weight:700; padding:9px 16px; border-radius:11px; font-size:14px; display:inline-flex; align-items:center; gap:7px; }
+  .btn:hover{ filter:brightness(1.12); }
+  .btn.ghost{ background:var(--panel2); border:1px solid var(--line); color:var(--txt); }
+  .btn.gold{ background:linear-gradient(135deg,#f5b942,#e08a1e); color:#241300; }
+  .btn.red{ background:#3a1620; color:var(--red); border:1px solid #5b2432; }
+  .btn.sm{ padding:6px 11px; font-size:13px; border-radius:9px; }
+  nav{ max-width:1180px; margin:0 auto; padding:10px 16px 0; display:flex; gap:8px; flex-wrap:wrap; }
+  nav button{ background:var(--panel); border:1px solid var(--line); color:var(--mut); padding:9px 15px; border-radius:999px; font-weight:700; font-size:14px; display:inline-flex; gap:7px; align-items:center; }
+  nav button.active{ background:var(--violet); color:#fff; border-color:var(--violet); }
+  main{ max-width:1180px; margin:0 auto; padding:18px 16px 60px; }
+  .page{ display:none; } .page.active{ display:block; }
+  /* ---------- stats ---------- */
+  .stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
+  .stat{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; }
+  .stat .k{ display:flex; align-items:center; gap:7px; color:var(--mut); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+  .stat .v{ font-size:26px; font-weight:800; margin-top:7px; }
+  .stat .s{ font-size:12px; color:var(--mut); margin-top:3px; }
+  .gold{ color:var(--gold); } .cyan{ color:var(--cyan); } .green{ color:var(--green); } .red{ color:var(--red); } .violet{ color:var(--violet); }
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; margin-top:14px; }
+  .card h3{ font-size:16px; margin-bottom:4px; display:flex; align-items:center; gap:8px; }
+  .card .hint{ color:var(--mut); font-size:13px; line-height:1.55; }
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:760px){ .grid2{ grid-template-columns:1fr; } }
+  .formGrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-top:12px; }
+  .switchRow{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .switchRow:last-child{ border-bottom:none; }
+  .switchRow span{ font-size:14px; font-weight:600; }
+  .tgl{ position:relative; width:46px; height:26px; flex:none; }
+  .tgl input{ opacity:0; width:100%; height:100%; position:absolute; cursor:pointer; margin:0; }
+  .tgl i{ position:absolute; inset:0; background:var(--panel2); border:1px solid var(--line); border-radius:999px; transition:.2s; pointer-events:none; }
+  .tgl i:after{ content:""; position:absolute; width:18px; height:18px; border-radius:50%; background:var(--mut); top:3px; left:3px; transition:.2s; }
+  .tgl input:checked + i{ background:var(--violet); border-color:var(--violet); }
+  .tgl input:checked + i:after{ left:23px; background:#fff; }
+  /* ---------- tables ---------- */
+  .tblWrap{ overflow-x:auto; margin-top:12px; }
+  table{ width:100%; border-collapse:collapse; font-size:13.5px; min-width:640px; }
+  th{ text-align:left; color:var(--mut); font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; padding:8px; border-bottom:1px solid var(--line); }
+  td{ padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  tr:last-child td{ border-bottom:none; }
+  td input{ padding:6px 8px; font-size:13px; }
+  .pill{ font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; }
+  .pill.pending{ background:#3a2c07; color:var(--gold); }
+  .pill.paid{ background:#0d2f23; color:var(--green); }
+  .pill.rejected{ background:#3a1620; color:var(--red); }
+  .pill.approved{ background:#12283a; color:var(--cyan); }
+  .rowBtns{ display:flex; gap:6px; flex-wrap:wrap; }
+  .searchBar{ display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  .searchBar input{ flex:1; min-width:200px; }
+  #toast{ position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(80px); background:#1d2042; border:1px solid var(--line); color:var(--txt); padding:12px 18px; border-radius:13px; font-weight:700; font-size:14px; z-index:50; transition:.3s; box-shadow:0 12px 34px rgba(0,0,0,.5); max-width:92vw; text-align:center; }
+  #toast.show{ transform:translateX(-50%) translateY(0); }
+  .empty{ color:var(--mut); text-align:center; padding:26px 10px; font-size:14px; }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginView">
+  <div class="loginCard">
+    <div class="logo">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M12 13.5c-2.9 0-5.5 2.1-5.5 4.4 0 1.4 1.1 2.3 2.6 2.3 1 0 1.8-.5 2.9-.5s1.9.5 2.9.5c1.5 0 2.6-.9 2.6-2.3 0-2.3-2.6-4.4-5.5-4.4ZM6.2 8.6c-1-.3-2.1.6-2.4 1.9-.3 1.3.3 2.6 1.3 2.9 1 .3 2.1-.6 2.4-1.9.3-1.3-.3-2.6-1.3-2.9Zm11.6 0c-1 .3-1.6 1.6-1.3 2.9.3 1.3 1.4 2.2 2.4 1.9 1-.3 1.6-1.6 1.3-2.9-.3-1.3-1.4-2.2-2.4-1.9ZM9.4 3.6c-1.1-.2-2.2.9-2.4 2.3-.2 1.4.5 2.7 1.6 2.9 1.1.2 2.2-.9 2.4-2.3.2-1.4-.5-2.7-1.6-2.9Zm5.2 0c-1.1.2-1.8 1.5-1.6 2.9.2 1.4 1.3 2.5 2.4 2.3 1.1-.2 1.8-1.5 1.6-2.9-.2-1.4-1.3-2.5-2.4-2.3Z"/></svg>
+    </div>
+    <h1>Cat Ajil Admin</h1>
+    <p>Control panel for your game. Sign in with your admin Gmail and password to manage players, withdrawals, rewards, tasks and the store - everything updates in real time.</p>
+    <div style="text-align:left">
+      <label>Admin Gmail</label>
+      <input id="loginEmail" type="email" value="smoslim68@gmail.com" autocomplete="username" style="margin-bottom:12px">
+      <label>Password</label>
+      <input id="loginPassword" type="password" placeholder="Your admin password" autocomplete="current-password" style="margin-bottom:16px">
+    </div>
+    <button class="btn gold" id="passwordBtn" style="width:100%;justify-content:center;padding:13px;font-size:15px">Sign in</button>
+    <div style="display:flex;align-items:center;gap:10px;margin:16px 0 12px"><span style="flex:1;height:1px;background:var(--line)"></span><span style="color:var(--mut);font-size:12px">OR</span><span style="flex:1;height:1px;background:var(--line)"></span></div>
+    <button class="gbtn" id="googleBtn">
+      <svg width="19" height="19" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.5 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9Z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.5 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7Z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44Z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9Z"/></svg>
+      Sign in with Google instead
+    </button>
+    <div id="loginError"></div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="appView">
+  <header>
+    <div class="headerIn">
+      <div class="brand"><span class="dot"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 13.5c-2.9 0-5.5 2.1-5.5 4.4 0 1.4 1.1 2.3 2.6 2.3 1 0 1.8-.5 2.9-.5s1.9.5 2.9.5c1.5 0 2.6-.9 2.6-2.3 0-2.3-2.6-4.4-5.5-4.4ZM6.2 8.6c-1-.3-2.1.6-2.4 1.9-.3 1.3.3 2.6 1.3 2.9 1 .3 2.1-.6 2.4-1.9.3-1.3-.3-2.6-1.3-2.9Zm11.6 0c-1 .3-1.6 1.6-1.3 2.9.3 1.3 1.4 2.2 2.4 1.9 1-.3 1.6-1.6 1.3-2.9-.3-1.3-1.4-2.2-2.4-1.9Z"/></svg></span> Cat Ajil Admin</div>
+      <span class="liveTag"><i></i> REAL-TIME</span>
+      <div class="spacer"></div>
+      <span class="adminMail" id="adminMail"></span>
+      <button class="btn ghost sm" id="signOutBtn">Sign out</button>
+    </div>
+  </header>
+  <nav id="tabs">
+    <button data-page="dashboard" class="active">Dashboard</button>
+    <button data-page="players">Players</button>
+    <button data-page="withdrawals">Withdrawals <span id="wdBadge"></span></button>
+    <button data-page="controls">App Controls</button>
+    <button data-page="tasks">Tasks</button>
+    <button data-page="store">Store</button>
+    <button data-page="boosts">Boosts</button>
+  </nav>
+  <main>
+    <!-- DASHBOARD -->
+    <section class="page active" id="page-dashboard">
+      <div class="stats">
+        <div class="stat"><div class="k">Total players</div><div class="v" id="stPlayers">-</div><div class="s">all-time Telegram players</div></div>
+        <div class="stat"><div class="k">Active now</div><div class="v green" id="stActiveNow">-</div><div class="s">in the game at this moment</div></div>
+        <div class="stat"><div class="k">Active (24h)</div><div class="v green" id="stActive24">-</div><div class="s" id="stActive1">- active in last hour</div></div>
+        <div class="stat"><div class="k">Tasks completed</div><div class="v cyan" id="stTasksDone">-</div><div class="s">by all players, all-time</div></div>
+        <div class="stat"><div class="k">Withdrawals</div><div class="v" id="stWdPeople">-</div><div class="s" id="stWdCount">- requests in total</div></div>
+        <div class="stat"><div class="k">Coins in circulation</div><div class="v gold" id="stCoins">-</div><div class="s" id="stEarned">- total earned all-time</div></div>
+        <div class="stat"><div class="k">Total taps</div><div class="v cyan" id="stTaps">-</div><div class="s">across all players</div></div>
+        <div class="stat"><div class="k">Player TON balance</div><div class="v violet" id="stTonLiability">-</div><div class="s">TON owed to players in-game</div></div>
+        <div class="stat"><div class="k">Pending payouts</div><div class="v red" id="stPending">-</div><div class="s" id="stPaid">- TON already marked paid</div></div>
+      </div>
+      <div class="card">
+        <h3>Revenue - how money flows</h3>
+        <p class="hint">Store items paid with TON go <b>directly into your TON wallet</b> (Tonkeeper) - open Tonkeeper to see received payments; that money never passes through this panel. This panel tracks the other side: players' in-game TON balances above, and withdrawal requests below. When a player withdraws, you send the TON from your wallet to their address, then mark the request <b>Paid</b> in the Withdrawals tab.</p>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Leaderboard - Top 10</h3><div class="tblWrap"><table><thead><tr><th>Rank</th><th>Player ID</th><th>Coins</th><th>Earned</th><th>Refs</th></tr></thead><tbody id="topPlayers"></tbody></table></div></div>
+        <div class="card"><h3>Online now</h3><div class="tblWrap"><table><thead><tr><th>Player ID</th><th>Coins</th><th>Last seen</th></tr></thead><tbody id="onlineNow"></tbody></table></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Latest withdrawals</h3><div class="tblWrap"><table><thead><tr><th>Player</th><th>Amount</th><th>Status</th></tr></thead><tbody id="latestWd"></tbody></table></div></div>
+        <div class="card"><h3>Task completions</h3><div class="tblWrap"><table><thead><tr><th>Task</th><th>Completed by</th></tr></thead><tbody id="taskDone"></tbody></table></div></div>
+      </div>
+    </section>
+
+    <!-- PLAYERS -->
+    <section class="page" id="page-players">
+      <div class="card">
+        <h3>Players</h3>
+        <p class="hint">Live from your secure backend (Cloudflare Worker + Firestore, rules fully locked). Edit a player's coins or TON balance and press Save - it applies to their account immediately. Be careful: changes are real.</p>
+        <div class="searchBar"><input id="playerSearch" type="text" placeholder="Search by Telegram ID..."></div>
+        <div class="tblWrap"><table><thead><tr><th>Telegram ID</th><th>Coins</th><th>TON</th><th>Total earned</th><th>Taps</th><th>Referrals</th><th>Last active</th><th></th></tr></thead><tbody id="playersBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- WITHDRAWALS -->
+    <section class="page" id="page-withdrawals">
+      <div class="card">
+        <h3>Withdrawal requests</h3>
+        <p class="hint">Players request TON payouts here. Send the TON to the player's wallet address from your Tonkeeper, then mark it Paid. Reject requests that look wrong.</p>
+        <div class="tblWrap"><table><thead><tr><th>Date</th><th>Player ID</th><th>Amount (TON)</th><th>Wallet address</th><th>Status</th><th></th></tr></thead><tbody id="wdBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- CONTROLS -->
+    <section class="page" id="page-controls">
+      <div class="card" id="setPasswordCard" style="display:none">
+        <h3>Set your admin password</h3>
+        <p class="hint">You signed in with Google. Set a password for this same admin account once, and from then on you can sign in with just your Gmail + password - no Google popup needed.</p>
+        <div class="formGrid">
+          <div><label>New admin password (min 6 characters)</label><input id="newAdminPass" type="password" autocomplete="new-password"></div>
+          <div><label>Repeat password</label><input id="newAdminPass2" type="password" autocomplete="new-password"></div>
+        </div>
+        <div style="margin-top:14px"><button class="btn gold" id="setPasswordBtn">Set password</button></div>
+      </div>
+      <div class="card">
+        <h3>App controls</h3>
+        <p class="hint">These switches control the live game instantly for every player - no update needed.</p>
+        <div class="switchRow"><span>Maintenance mode (game shows "under maintenance")</span><label class="tgl"><input type="checkbox" id="cMaintenance"><i></i></label></div>
+        <div class="switchRow"><span>Withdrawals enabled</span><label class="tgl"><input type="checkbox" id="cWithdraw"><i></i></label></div>
+        <div class="formGrid">
+          <div><label>Maintenance message</label><input id="cMaintMsg" type="text"></div>
+          <div><label>Announcement banner (empty = hidden)</label><input id="cAnnouncement" type="text" placeholder="e.g. Double coins weekend!"></div>
+          <div><label>Minimum withdrawal (TON)</label><input id="cMinWithdraw" type="number" step="0.01" min="0"></div>
+          <div><label>Support link</label><input id="cSupport" type="text"></div>
+        </div>
+        <h3 style="margin-top:20px">Feature switches</h3>
+        <div id="featureSwitches"></div>
+        <div style="margin-top:16px"><button class="btn gold" id="saveConfigBtn">Save app controls</button></div>
+      </div>
+      <div class="card">
+        <h3>Economy</h3>
+        <p class="hint">Rewards and rates for the whole game.</p>
+        <div class="formGrid">
+          <div><label>Referral bonus (coins per friend)</label><input id="eRefBonus" type="number" min="0"></div>
+          <div><label>Referral percent (% of friend earnings)</label><input id="eRefPercent" type="number" min="0" max="100"></div>
+          <div><label>Welcome bonus (coins)</label><input id="eWelcome" type="number" min="0"></div>
+          <div><label>Coin to TON rate (display text)</label><input id="eRateText" type="text"></div>
+        </div>
+        <label style="margin-top:14px">Daily rewards - day 1 to day 7 (coins)</label>
+        <div class="formGrid" id="dailyInputs"></div>
+        <div style="margin-top:16px"><button class="btn gold" id="saveEconomyBtn">Save economy</button></div>
+      </div>
+    </section>
+
+    <!-- TASKS -->
+    <section class="page" id="page-tasks">
+      <div class="card">
+        <h3>Tasks</h3>
+        <p class="hint">Edit title, reward or link, switch a task off, or add a new one. Changes appear in the game instantly.</p>
+        <div class="tblWrap"><table><thead><tr><th>On</th><th>Title</th><th>Category</th><th>Reward</th><th>Link</th><th></th></tr></thead><tbody id="tasksBody"></tbody></table></div>
+        <div style="margin-top:14px"><button class="btn" id="addTaskBtn">+ Add task</button></div>
+      </div>
+    </section>
+
+    <!-- STORE -->
+    <section class="page" id="page-store">
+      <div class="card">
+        <h3>Store items</h3>
+        <p class="hint">Prices are live. TON items are paid straight to your wallet. "Give" = coins the buyer receives (packs only).</p>
+        <div class="tblWrap"><table><thead><tr><th>On</th><th>Name</th><th>Price</th><th>Currency</th><th>Give coins</th><th></th></tr></thead><tbody id="storeBody"></tbody></table></div>
+        <div style="margin-top:14px"><button class="btn" id="addStoreBtn">+ Add store item</button></div>
+      </div>
+    </section>
+
+    <!-- BOOSTS -->
+    <section class="page" id="page-boosts">
+      <div class="card">
+        <h3>Boosts</h3>
+        <p class="hint">Base price is the level-1 cost in coins; each next level costs more automatically.</p>
+        <div class="tblWrap"><table><thead><tr><th>On</th><th>Name</th><th>Description</th><th>Base price</th><th></th></tr></thead><tbody id="boostsBody"></tbody></table></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast"></div>
+<script src="config.js"></script>
+<script src="firebase-config.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, EmailAuthProvider, linkWithCredential, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+/* Only this Google account can use the panel. The SAME check is enforced
+   again inside the Cloudflare Worker on every API call - editing this list
+   alone grants nothing. All data access lives in the Worker. */
+const ADMIN_EMAILS = ["smoslim68@gmail.com"];
+
+const app = initializeApp(window.CAT_AJIL_FIREBASE_CONFIG);
+const auth = getAuth(app);
+/* All data goes through the Cloudflare Worker (URL from config.js).
+   The Firebase login here is used ONLY to prove identity: the Worker
+   verifies the Google ID token server-side and rejects anyone else. */
+const API = ((window.CAT_AJIL_CONFIG && window.CAT_AJIL_CONFIG.apiUrl) || "").replace(/\/+$/, "");
+async function api(action, payload){
+  if (!API) throw new Error("Worker URL missing in config.js (apiUrl)");
+  const token = await auth.currentUser.getIdToken(true);
+  const r = await fetch(API + "/api/admin/" + action, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify(payload || {})
+  });
+  if (!r.ok) {
+    let e = {};
+    try { e = await r.json(); } catch(_) {}
+    throw new Error(e.detail || e.error || ("HTTP " + r.status));
+  }
+  return r.json();
+}
+
+const $ = id => document.getElementById(id);
+const fmt = n => (Math.floor(Number(n) || 0)).toLocaleString("en-US");
+const fmtTon = n => (Number(n) || 0).toFixed(4).replace(/\.?0+$/, "") || "0";
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 2600); }
+function ago(ts){ if(!ts) return "-"; const s = (Date.now() - ts) / 1000; if (s < 60) return "just now"; if (s < 3600) return Math.floor(s/60) + "m ago"; if (s < 86400) return Math.floor(s/3600) + "h ago"; return Math.floor(s/86400) + "d ago"; }
+function esc(s){ return String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
+
+/* ---------- auth ---------- */
+async function passwordLogin(){
+  $("loginError").textContent = "";
+  const email = $("loginEmail").value.trim(), pass = $("loginPassword").value;
+  if (!email || !pass) { $("loginError").textContent = "Enter your Gmail and password."; return; }
+  try { await signInWithEmailAndPassword(auth, email, pass); }
+  catch (e) {
+    $("loginError").textContent = e.code === "auth/invalid-credential" || e.code === "auth/wrong-password" || e.code === "auth/user-not-found"
+      ? "Wrong email or password. If you have not set a password yet: sign in with Google once, open App Controls, and use the 'Set your admin password' box."
+      : "Sign-in failed: " + (e.message || e.code);
+  }
+}
+$("passwordBtn").addEventListener("click", passwordLogin);
+$("loginPassword").addEventListener("keydown", e => { if (e.key === "Enter") passwordLogin(); });
+$("googleBtn").addEventListener("click", async () => {
+  $("loginError").textContent = "";
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { $("loginError").textContent = "Sign-in failed: " + (e.message || e.code); }
+});
+$("signOutBtn").addEventListener("click", () => signOut(auth));
+
+let started = false;
+onAuthStateChanged(auth, user => {
+  const isAdmin = !!user && ADMIN_EMAILS.includes((user.email || "").toLowerCase()) && user.emailVerified;
+  if (user && !isAdmin) {
+    $("loginError").textContent = "This Google account (" + user.email + ") is not the admin account. Sign in with the owner Gmail instead.";
+    signOut(auth);
+  }
+  $("loginView").style.display = isAdmin ? "none" : "grid";
+  $("appView").style.display = isAdmin ? "block" : "none";
+  if (isAdmin) {
+    $("adminMail").textContent = user.email;
+    const hasPassword = user.providerData.some(p => p.providerId === "password");
+    $("setPasswordCard").style.display = hasPassword ? "none" : "block";
+    if (!started) { started = true; startPanel(); }
+  }
+});
+
+$("setPasswordBtn").addEventListener("click", async () => {
+  const p1 = $("newAdminPass").value, p2 = $("newAdminPass2").value;
+  if (p1.length < 6) { toast("Password must be at least 6 characters"); return; }
+  if (p1 !== p2) { toast("Passwords do not match"); return; }
+  try {
+    await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(auth.currentUser.email, p1));
+    $("setPasswordCard").style.display = "none";
+    toast("Password set - you can now sign in with Gmail + password");
+  } catch (e) { toast("Could not set password: " + e.code); }
+});
+
+/* ---------- tabs ---------- */
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  $("page-" + b.dataset.page).classList.add("active");
+}));
+
+/* ---------- live data ---------- */
+let users = [], withdrawals = [], taskNames = {}, DATA_TASKS = [], DATA_STORE = [], DATA_BOOSTS = [], DATA_CONFIG = null, DATA_ECONOMY = null;
+let refreshing = false;
+async function refresh(){
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    const d = await api("data");
+    users = d.users || []; withdrawals = d.withdrawals || [];
+    DATA_TASKS = d.tasks || []; DATA_STORE = d.store || []; DATA_BOOSTS = d.boosts || [];
+    DATA_CONFIG = d.config || null; DATA_ECONOMY = d.economy || null;
+    taskNames = {}; DATA_TASKS.forEach(t => taskNames[t.id] = t.title);
+    renderStats(); renderTop(); renderOnline(); renderTaskDone(); renderLatestWd();
+    renderPlayers(); renderWithdrawals(); renderTasks(DATA_TASKS); renderStore(DATA_STORE); renderBoosts(DATA_BOOSTS);
+    if (DATA_CONFIG) fillConfig(DATA_CONFIG);
+    if (DATA_ECONOMY) fillEconomy(DATA_ECONOMY);
+    const tag = document.querySelector(".liveTag"); if (tag) tag.style.opacity = "1";
+  } catch (e) {
+    const tag = document.querySelector(".liveTag"); if (tag) tag.style.opacity = ".35";
+    toast("Data load failed: " + e.message);
+  } finally { refreshing = false; }
+}
+function startPanel(){
+  refresh();
+  setInterval(refresh, 10000);  // live updates every 10 seconds
+}
+
+const seenTs = u => (typeof u.lastSeen === "number" ? u.lastSeen : 0) || (typeof u.updatedAt === "number" ? u.updatedAt : 0);
+const isOnline = u => Date.now() - seenTs(u) < 90000;
+function renderStats(){
+  const now = Date.now();
+  const ts = u => typeof u.updatedAt === "number" ? u.updatedAt : 0;
+  $("stPlayers").textContent = fmt(users.length);
+  $("stActiveNow").textContent = fmt(users.filter(isOnline).length);
+  $("stTasksDone").textContent = fmt(users.reduce((a, u) => a + Object.keys(u.claimedTasks || {}).filter(k => !k.endsWith("_done") && !k.startsWith("ms_")).length, 0));
+  $("stWdPeople").textContent = fmt(new Set(withdrawals.map(w => w.userId)).size) + " people";
+  $("stWdCount").textContent = fmt(withdrawals.length) + " requests in total";
+  $("stActive24").textContent = fmt(users.filter(u => now - ts(u) < 864e5).length);
+  $("stActive1").textContent = fmt(users.filter(u => now - ts(u) < 36e5).length) + " active in last hour";
+  $("stCoins").textContent = fmt(users.reduce((a,u) => a + (u.coins || 0), 0));
+  $("stEarned").textContent = fmt(users.reduce((a,u) => a + (u.totalEarned || 0), 0)) + " total earned all-time";
+  $("stTaps").textContent = fmt(users.reduce((a,u) => a + (u.totalTaps || 0), 0));
+  $("stTonLiability").textContent = fmtTon(users.reduce((a,u) => a + (u.ton || 0), 0)) + " TON";
+  const pend = withdrawals.filter(w => w.status === "pending");
+  $("stPending").textContent = fmtTon(pend.reduce((a,w) => a + (w.amountTon || 0), 0)) + " TON";
+  $("stPaid").textContent = fmtTon(withdrawals.filter(w => w.status === "paid").reduce((a,w) => a + (w.amountTon || 0), 0)) + " TON already marked paid";
+  $("wdBadge").textContent = pend.length ? "(" + pend.length + ")" : "";
+}
+function renderTop(){
+  const top = [...users].sort((a,b) => (b.totalEarned || 0) - (a.totalEarned || 0)).slice(0, 10);
+  $("topPlayers").innerHTML = top.length ? top.map((u, i) =>
+    "<tr><td><b>#" + (i + 1) + "</b></td><td>" + esc(u.id) + "</td><td>" + fmt(u.coins) + "</td><td>" + fmt(u.totalEarned) + "</td><td>" + fmt(u.referrals) + "</td></tr>").join("")
+    : '<tr><td colspan="5" class="empty">No players yet</td></tr>';
+}
+function renderOnline(){
+  const list = users.filter(isOnline).sort((a,b) => seenTs(b) - seenTs(a)).slice(0, 15);
+  $("onlineNow").innerHTML = list.length ? list.map(u =>
+    "<tr><td>" + esc(u.id) + "</td><td>" + fmt(u.coins) + "</td><td>" + ago(seenTs(u)) + "</td></tr>").join("")
+    : '<tr><td colspan="3" class="empty">Nobody online right now</td></tr>';
+}
+function renderTaskDone(){
+  const counts = {};
+  users.forEach(u => Object.keys(u.claimedTasks || {}).forEach(k => {
+    if (k.endsWith("_done") || k.startsWith("ms_")) return;
+    counts[k] = (counts[k] || 0) + 1;
+  }));
+  const rows = Object.entries(counts).sort((a,b) => b[1] - a[1]).slice(0, 12);
+  $("taskDone").innerHTML = rows.length ? rows.map(([id, n]) =>
+    "<tr><td>" + esc(taskNames[id] || id) + "</td><td>" + fmt(n) + " players</td></tr>").join("")
+    : '<tr><td colspan="2" class="empty">No completed tasks yet</td></tr>';
+}
+function renderLatestWd(){
+  $("latestWd").innerHTML = withdrawals.length ? withdrawals.slice(0, 8).map(w =>
+    "<tr><td>" + esc(w.userId) + "</td><td>" + fmtTon(w.amountTon) + " TON</td><td><span class='pill " + esc(w.status) + "'>" + esc(w.status) + "</span></td></tr>").join("")
+    : '<tr><td colspan="3" class="empty">No withdrawals yet</td></tr>';
+}
+
+/* ---------- players ---------- */
+$("playerSearch").addEventListener("input", renderPlayers);
+function renderPlayers(){
+  const q = ($("playerSearch").value || "").trim();
+  const list = users.filter(u => !q || u.id.includes(q)).sort((a,b) => (b.totalEarned || 0) - (a.totalEarned || 0)).slice(0, 200);
+  $("playersBody").innerHTML = list.length ? list.map(u => {
+    const t = seenTs(u);
+    return "<tr><td><b>" + esc(u.id) + "</b></td>" +
+      '<td><input type="number" min="0" value="' + (u.coins || 0) + '" id="pc-' + esc(u.id) + '" style="width:130px"></td>' +
+      '<td><input type="number" min="0" step="0.0001" value="' + (u.ton || 0) + '" id="pt-' + esc(u.id) + '" style="width:110px"></td>' +
+      "<td>" + fmt(u.totalEarned) + "</td><td>" + fmt(u.totalTaps) + "</td><td>" + fmt(u.referrals) + "</td><td>" + ago(t) + "</td>" +
+      '<td><button class="btn sm gold" data-save-player="' + esc(u.id) + '">Save</button></td></tr>';
+  }).join("") : '<tr><td colspan="8" class="empty">No players found</td></tr>';
+  document.querySelectorAll("[data-save-player]").forEach(b => b.addEventListener("click", async () => {
+    const id = b.dataset.savePlayer;
+    const coins = Math.max(0, Math.floor(Number($("pc-" + id).value) || 0));
+    const ton = Math.max(0, Number($("pt-" + id).value) || 0);
+    try { await api("user", { id, coins, ton }); toast("Player " + id + " updated"); refresh(); }
+    catch (e) { toast("Save failed: " + e.message); }
+  }));
+}
+
+/* ---------- withdrawals ---------- */
+function renderWithdrawals(){
+  $("wdBody").innerHTML = withdrawals.length ? withdrawals.map(w => {
+    const d = w.createdAt ? new Date(w.createdAt) : null;
+    return "<tr><td>" + (d ? d.toLocaleString() : "-") + "</td><td><b>" + esc(w.userId) + "</b></td><td>" + fmtTon(w.amountTon) + "</td>" +
+      '<td style="word-break:break-all;max-width:230px">' + esc(w.address) + "</td>" +
+      "<td><span class='pill " + esc(w.status) + "'>" + esc(w.status) + "</span></td>" +
+      '<td><div class="rowBtns">' +
+      (w.status !== "paid" ? '<button class="btn sm gold" data-wd="paid" data-id="' + w.id + '">Mark paid</button>' : "") +
+      (w.status !== "approved" ? '<button class="btn sm ghost" data-wd="approved" data-id="' + w.id + '">Approve</button>' : "") +
+      (w.status !== "rejected" ? '<button class="btn sm red" data-wd="rejected" data-id="' + w.id + '">Reject</button>' : "") +
+      "</div></td></tr>";
+  }).join("") : '<tr><td colspan="6" class="empty">No withdrawal requests yet</td></tr>';
+  document.querySelectorAll("[data-wd]").forEach(b => b.addEventListener("click", async () => {
+    try { await api("withdrawal", { id: b.dataset.id, status: b.dataset.wd }); toast("Withdrawal marked " + b.dataset.wd); refresh(); }
+    catch (e) { toast("Update failed: " + e.message); }
+  }));
+}
+
+/* ---------- controls ---------- */
+const FEATURE_KEYS = [["tasks","Tasks page"],["store","Store page"],["boost","Boost page"],["friends","Friends / referrals"],["rank","Leaderboard"],["wallet","Wallet page"],["daily","Daily rewards"]];
+$("featureSwitches").innerHTML = FEATURE_KEYS.map(([k, label]) =>
+  '<div class="switchRow"><span>' + label + '</span><label class="tgl"><input type="checkbox" id="feat-' + k + '"><i></i></label></div>').join("");
+$("dailyInputs").innerHTML = [1,2,3,4,5,6,7].map(d => '<div><label>Day ' + d + '</label><input id="eDaily' + d + '" type="number" min="0"></div>').join("");
+
+let configLoaded = false, economyLoaded = false;
+function fillConfig(c){
+  if (configLoaded) return; configLoaded = true;
+  $("cMaintenance").checked = !!c.maintenance;
+  $("cWithdraw").checked = c.withdrawEnabled !== false;
+  $("cMaintMsg").value = c.maintenanceMessage || "";
+  $("cAnnouncement").value = c.announcement || "";
+  $("cMinWithdraw").value = c.minWithdrawTon ?? 0.5;
+  $("cSupport").value = c.supportLink || "";
+  FEATURE_KEYS.forEach(([k]) => { const el = $("feat-" + k); if (el) el.checked = !c.features || c.features[k] !== false; });
+}
+function fillEconomy(e){
+  if (economyLoaded) return; economyLoaded = true;
+  $("eRefBonus").value = e.referralBonus ?? 2500;
+  $("eRefPercent").value = e.referralPercent ?? 10;
+  $("eWelcome").value = e.welcomeBonus ?? 1250;
+  $("eRateText").value = e.coinToTonText || "";
+  (e.dailyRewards || []).forEach((v, i) => { const el = $("eDaily" + (i + 1)); if (el) el.value = v; });
+}
+$("saveConfigBtn").addEventListener("click", async () => {
+  const features = {}; FEATURE_KEYS.forEach(([k]) => features[k] = $("feat-" + k).checked);
+  try {
+    await api("config", {
+      maintenance: $("cMaintenance").checked, withdrawEnabled: $("cWithdraw").checked,
+      maintenanceMessage: $("cMaintMsg").value, announcement: $("cAnnouncement").value,
+      minWithdrawTon: Math.max(0, Number($("cMinWithdraw").value) || 0),
+      supportLink: $("cSupport").value, features
+    });
+    toast("App controls saved - live in the game now"); refresh();
+  } catch (e) { toast("Save failed: " + e.message); }
+});
+$("saveEconomyBtn").addEventListener("click", async () => {
+  const dailyRewards = [1,2,3,4,5,6,7].map(d => Math.max(0, Math.floor(Number($("eDaily" + d).value) || 0)));
+  try {
+    await api("economy", {
+      referralBonus: Math.max(0, Math.floor(Number($("eRefBonus").value) || 0)),
+      referralPercent: Math.min(100, Math.max(0, Number($("eRefPercent").value) || 0)),
+      welcomeBonus: Math.max(0, Math.floor(Number($("eWelcome").value) || 0)),
+      coinToTonText: $("eRateText").value, dailyRewards
+    });
+    toast("Economy saved - live in the game now"); refresh();
+  } catch (e) { toast("Save failed: " + e.message); }
+});
+
+/* ---------- content editors ---------- */
+function rowListener(selector, fn){ document.querySelectorAll(selector).forEach(b => b.addEventListener("click", () => fn(b))); }
+
+function renderTasks(tasks){
+  tasks.sort((a,b) => (a.order || 99) - (b.order || 99));
+  $("tasksBody").innerHTML = tasks.length ? tasks.map(t =>
+    "<tr><td><label class='tgl'><input type='checkbox' id='tk-on-" + esc(t.id) + "'" + (t.enabled !== false ? " checked" : "") + "><i></i></label></td>" +
+    '<td><input id="tk-title-' + esc(t.id) + '" value="' + esc(t.title) + '"></td>' +
+    '<td><input id="tk-cat-' + esc(t.id) + '" value="' + esc(t.cat) + '" style="width:100px"></td>' +
+    '<td><input type="number" min="0" id="tk-reward-' + esc(t.id) + '" value="' + (t.reward || 0) + '" style="width:110px"></td>' +
+    '<td><input id="tk-link-' + esc(t.id) + '" value="' + esc(t.link || "") + '" placeholder="https://..."></td>' +
+    '<td><div class="rowBtns"><button class="btn sm gold" data-task-save="' + esc(t.id) + '">Save</button><button class="btn sm red" data-task-del="' + esc(t.id) + '">Delete</button></div></td></tr>').join("")
+    : '<tr><td colspan="6" class="empty">No tasks yet</td></tr>';
+  rowListener("[data-task-save]", async b => {
+    const id = b.dataset.taskSave;
+    try { await api("task", { op: "save", id, data: { title: $("tk-title-" + id).value, cat: $("tk-cat-" + id).value || "ingame", reward: Math.max(0, Math.floor(Number($("tk-reward-" + id).value) || 0)), link: $("tk-link-" + id).value, enabled: $("tk-on-" + id).checked } }); toast("Task saved"); refresh(); }
+    catch (e) { toast("Save failed: " + e.message); }
+  });
+  rowListener("[data-task-del]", async b => { try { await api("task", { op: "delete", id: b.dataset.taskDel }); toast("Task deleted"); refresh(); } catch (e) { toast("Delete failed: " + e.message); } });
+}
+$("addTaskBtn").addEventListener("click", async () => {
+  try { await api("task", { op: "add" }); toast("Task added - edit it in the list"); refresh(); }
+  catch (e) { toast("Add failed: " + e.message); }
+});
+
+function renderStore(items){
+  items.sort((a,b) => (a.order || 99) - (b.order || 99));
+  $("storeBody").innerHTML = items.length ? items.map(t =>
+    "<tr><td><label class='tgl'><input type='checkbox' id='st-on-" + esc(t.id) + "'" + (t.enabled !== false ? " checked" : "") + "><i></i></label></td>" +
+    '<td><input id="st-name-' + esc(t.id) + '" value="' + esc(t.name) + '"></td>' +
+    '<td><input type="number" min="0" step="0.01" id="st-price-' + esc(t.id) + '" value="' + (t.price || 0) + '" style="width:110px"></td>' +
+    '<td><select id="st-cur-' + esc(t.id) + '" style="width:100px"><option value="coin"' + (t.cur === "coin" ? " selected" : "") + '>coins</option><option value="ton"' + (t.cur === "ton" ? " selected" : "") + '>TON</option></select></td>' +
+    '<td><input type="number" min="0" id="st-give-' + esc(t.id) + '" value="' + (t.give || 0) + '" style="width:110px"></td>' +
+    '<td><div class="rowBtns"><button class="btn sm gold" data-store-save="' + esc(t.id) + '">Save</button><button class="btn sm red" data-store-del="' + esc(t.id) + '">Delete</button></div></td></tr>').join("")
+    : '<tr><td colspan="6" class="empty">No store items yet</td></tr>';
+  rowListener("[data-store-save]", async b => {
+    const id = b.dataset.storeSave;
+    try { await api("store", { op: "save", id, data: { name: $("st-name-" + id).value, price: Math.max(0, Number($("st-price-" + id).value) || 0), cur: $("st-cur-" + id).value, give: Math.max(0, Math.floor(Number($("st-give-" + id).value) || 0)), enabled: $("st-on-" + id).checked } }); toast("Store item saved"); refresh(); }
+    catch (e) { toast("Save failed: " + e.message); }
+  });
+  rowListener("[data-store-del]", async b => { try { await api("store", { op: "delete", id: b.dataset.storeDel }); toast("Store item deleted"); refresh(); } catch (e) { toast("Delete failed: " + e.message); } });
+}
+$("addStoreBtn").addEventListener("click", async () => {
+  try { await api("store", { op: "add" }); toast("Item added - edit it in the list"); refresh(); }
+  catch (e) { toast("Add failed: " + e.message); }
+});
+
+function renderBoosts(boosts){
+  boosts.sort((a,b) => (a.order || 99) - (b.order || 99));
+  $("boostsBody").innerHTML = boosts.length ? boosts.map(t =>
+    "<tr><td><label class='tgl'><input type='checkbox' id='bs-on-" + esc(t.id) + "'" + (t.enabled !== false ? " checked" : "") + "><i></i></label></td>" +
+    '<td><input id="bs-name-' + esc(t.id) + '" value="' + esc(t.name) + '"></td>' +
+    '<td><input id="bs-desc-' + esc(t.id) + '" value="' + esc(t.desc || "") + '"></td>' +
+    '<td><input type="number" min="0" id="bs-base-' + esc(t.id) + '" value="' + (t.base || 0) + '" style="width:120px"></td>' +
+    '<td><button class="btn sm gold" data-boost-save="' + esc(t.id) + '">Save</button></td></tr>').join("")
+    : '<tr><td colspan="5" class="empty">No boosts yet</td></tr>';
+  rowListener("[data-boost-save]", async b => {
+    const id = b.dataset.boostSave;
+    try { await api("boost", { op: "save", id, data: { name: $("bs-name-" + id).value, desc: $("bs-desc-" + id).value, base: Math.max(0, Math.floor(Number($("bs-base-" + id).value) || 0)), enabled: $("bs-on-" + id).checked } }); toast("Boost saved"); refresh(); }
+    catch (e) { toast("Save failed: " + e.message); }
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CAT AJIL - Play To Earn</title>
+<meta name="description" content="Tap to earn, complete tasks, invite friends, climb the leaderboard and withdraw TON.">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+<style>
+:root{
+  --bg:#070812; --bg2:#0d0f22; --card:#14162c; --card2:#1a1d36; --line:rgba(255,255,255,.08);
+  --text:#ffffff; --muted:#9aa0c3; --gold:#ffbf2e; --gold2:#ff8a00; --cyan:#2dd4ff; --violet:#7c5cff;
+  --green:#2ee59d; --red:#ff5470; --radius:20px;
+  --grad:linear-gradient(135deg,#ffbf2e,#ff8a00); --grad2:linear-gradient(135deg,#7c5cff,#2dd4ff);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;overscroll-behavior:none}
+body{background:radial-gradient(800px 400px at 80% -10%,rgba(124,92,255,.35),transparent 60%),radial-gradient(700px 380px at 0% 0%,rgba(45,212,255,.22),transparent 55%),var(--bg);min-height:100vh;padding-bottom:92px}
+a{color:var(--cyan);text-decoration:none} button{font-family:inherit;cursor:pointer;border:none}
+::-webkit-scrollbar{width:0;height:0}
+.wrap{max-width:480px;margin:0 auto;padding:16px 16px 8px}
+.icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.icon.fill{fill:currentColor;stroke:none}
+.icon.sm{width:16px;height:16px}.icon.lg{width:30px;height:30px}.icon.xl{width:44px;height:44px}
+
+/* Header */
+.header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--grad2);display:grid;place-items:center;font-weight:800;font-size:18px;border:2px solid rgba(255,255,255,.2);overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.user-meta{flex:1;min-width:0}.user-meta b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-meta span{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.icon-btn{width:42px;height:42px;border-radius:13px;background:var(--card);border:1px solid var(--line);color:#fff;display:grid;place-items:center;position:relative}
+.icon-btn .dot{position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--red);border:2px solid var(--card)}
+
+/* Balance */
+.balance-card{background:linear-gradient(145deg,#1b1e3d,#12142a);border:1px solid var(--line);border-radius:24px;padding:18px;position:relative;overflow:hidden}
+.balance-card:before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:rgba(255,191,46,.16);filter:blur(20px);right:-70px;top:-90px}
+.bal-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;gap:7px;align-items:center}
+.bal-main{display:flex;align-items:center;gap:10px;margin:8px 0 4px;position:relative}
+.coin-ic{width:42px;height:42px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#231600;box-shadow:0 8px 24px rgba(255,170,0,.4)}
+.bal-main strong{font-size:36px;letter-spacing:-.02em}
+.bal-sub{color:var(--muted);font-size:13px}.bal-sub b{color:var(--green)}
+.bal-row{display:flex;gap:9px;margin-top:14px;position:relative}
+.pill{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:12px}
+.pill b{display:block;font-size:14px}.pill span{color:var(--muted)}
+.pill .icon{color:var(--gold)}
+
+/* Level */
+.level-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:16px 2px 7px}
+.level-row b{color:#fff}
+.progress{height:10px;background:#222540;border-radius:99px;overflow:hidden}
+.progress i{display:block;height:100%;width:20%;background:var(--grad);border-radius:99px;transition:width .35s}
+
+/* Quick actions */
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.quick button{background:var(--card);border:1px solid var(--line);color:#fff;border-radius:16px;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:11px;font-weight:600}
+.quick .qic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center}
+.q-gold{background:rgba(255,191,46,.15);color:var(--gold)}.q-violet{background:rgba(124,92,255,.18);color:#a892ff}
+.q-cyan{background:rgba(45,212,255,.14);color:var(--cyan)}.q-green{background:rgba(46,229,157,.13);color:var(--green)}
+
+/* Tap area */
+.tap-zone{display:flex;flex-direction:column;align-items:center;padding:10px 0 4px;position:relative}
+.tap-hint{font-size:13px;color:var(--muted);margin-bottom:12px;display:flex;gap:6px;align-items:center}
+.tap-coin{width:262px;height:262px;border-radius:50%;border:none;position:relative;background:radial-gradient(circle at 32% 28%,#ffe58a,#ffbf2e 42%,#f08c00 78%,#c96a00);box-shadow:0 24px 60px rgba(255,160,0,.35),inset 0 -14px 28px rgba(120,55,0,.35),inset 0 12px 22px rgba(255,255,255,.45);display:grid;place-items:center;transition:transform .06s;touch-action:manipulation;user-select:none}
+.tap-coin:active{transform:scale(.965)}
+.tap-coin:before{content:"";position:absolute;inset:14px;border-radius:50%;border:3px dashed rgba(120,60,0,.28)}
+.tap-coin:after{content:"";position:absolute;inset:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff0a6,#ffc928 60%,#f39c00);box-shadow:inset 0 -10px 20px rgba(120,55,0,.25)}
+.tap-coin .coin-inner{position:relative;z-index:2;text-align:center;color:#5b3400}
+.tap-coin .coin-inner .icon{width:74px;height:74px}
+.tap-coin .coin-inner b{display:block;font-size:22px;letter-spacing:.14em;margin-top:2px}
+.tap-coin.neon{background:radial-gradient(circle at 32% 28%,#a5f3ff,#2dd4ff 42%,#2563eb 80%,#1e3a8a);box-shadow:0 24px 60px rgba(45,212,255,.35),inset 0 -14px 28px rgba(0,30,80,.4)}
+.tap-coin.neon:after{background:radial-gradient(circle at 35% 30%,#d9fbff,#38e1ff 60%,#2563eb)}
+.tap-coin.neon .coin-inner{color:#04263b}
+.ring{position:absolute;width:292px;height:292px;border-radius:50%;border:1px solid rgba(255,191,46,.22);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{transform:scale(.94);opacity:.9}70%{transform:scale(1.06);opacity:0}100%{opacity:0}}
+.float-num{position:absolute;font-weight:900;font-size:26px;color:#ffd34d;text-shadow:0 3px 14px rgba(0,0,0,.55);pointer-events:none;animation:floatUp .85s ease-out forwards;z-index:5}
+@keyframes floatUp{to{transform:translateY(-110px) scale(1.08);opacity:0}}
+
+/* Energy */
+.energy{width:100%;margin-top:18px}
+.energy-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:7px}
+.energy-top span{display:flex;gap:6px;align-items:center;color:var(--muted)}.energy-top .icon{color:var(--gold)}
+.energy-bar{height:12px;background:#222540;border-radius:99px;overflow:hidden}
+.energy-bar i{display:block;height:100%;background:linear-gradient(90deg,#2dd4ff,#7c5cff);transition:width .25s}
+.boost-active{display:none;margin-top:10px;background:rgba(46,229,157,.12);border:1px solid rgba(46,229,157,.35);color:#8affd1;border-radius:12px;padding:8px 12px;font-size:12px;text-align:center}
+
+/* Sections / pages */
+.page{display:none}.page.active{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.sec-title{font-size:20px;font-weight:800;margin:6px 0 4px;display:flex;align-items:center;gap:9px}
+.sec-sub{color:var(--muted);font-size:13px;margin-bottom:14px;line-height:1.5}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px;margin-bottom:11px}
+.row{display:flex;align-items:center;gap:12px}
+.row .grow{flex:1;min-width:0}.row b{font-size:14px;display:block}.row p{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.45}
+.lead-ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto}
+.btn{background:var(--grad);color:#231600;font-weight:800;border-radius:13px;padding:11px 16px;font-size:13px;display:inline-flex;align-items:center;gap:7px;justify-content:center}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.secondary{background:#242747;color:#fff;border:1px solid var(--line)}
+.btn.violet{background:var(--grad2);color:#fff}.btn.green{background:linear-gradient(135deg,#2ee59d,#12b981);color:#04301f}
+.btn.ton{background:linear-gradient(135deg,#33c5ff,#0077ff);color:#fff}
+.btn.block{width:100%;padding:14px;font-size:14px}
+.btn.sm{padding:8px 12px;font-size:12px;border-radius:11px}
+.reward{font-weight:800;color:var(--gold);font-size:13px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.tabs{display:flex;gap:8px;margin-bottom:13px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:0 0 auto;background:var(--card);border:1px solid var(--line);color:var(--muted);padding:9px 15px;border-radius:99px;font-weight:700;font-size:13px}
+.tabs button.active{background:#fff;color:#0b0c1a;border-color:#fff}
+
+/* Leaderboard */
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;align-items:end;margin:16px 0}
+.pod{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 6px 12px}
+.pod.first{background:linear-gradient(180deg,rgba(255,191,46,.22),var(--card))}
+.pod .pava{width:48px;height:48px;margin:0 auto 7px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#2a2d52}
+.pod.first .pava{width:60px;height:60px;background:var(--grad);color:#231600}
+.pod b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pod span{font-size:11px;color:var(--gold);font-weight:700}
+.rank-num{width:30px;text-align:center;font-weight:900;color:var(--muted)}
+.rank-num.top{color:var(--gold)}
+.me-row{border-color:rgba(255,191,46,.5)!important;background:linear-gradient(90deg,rgba(255,191,46,.14),var(--card))}
+
+/* Store / Boost */
+.price{font-weight:900;font-size:14px;display:flex;align-items:center;gap:6px}
+.lvl-dots{display:flex;gap:4px;margin-top:7px}.lvl-dots i{width:18px;height:5px;border-radius:99px;background:#2c2f55}.lvl-dots i.on{background:var(--gold)}
+.tag{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:99px;background:rgba(255,84,112,.16);color:#ff8fa5}
+.tag.green{background:rgba(46,229,157,.14);color:#7dffc9}.tag.blue{background:rgba(45,212,255,.14);color:#8feaff}
+
+/* Wallet */
+.wallet-addr{background:#0b0d20;border:1px dashed rgba(255,255,255,.2);border-radius:13px;padding:11px;font-size:12px;word-break:break-all;color:#c9cdf0;line-height:1.5}
+input,select{width:100%;background:#0b0d20;border:1px solid var(--line);border-radius:13px;color:#fff;padding:13px;font-size:14px;outline:none;margin:7px 0 11px}
+label{font-size:12px;color:var(--muted);font-weight:700}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.switch{width:52px;height:30px;border-radius:99px;background:#2a2d52;position:relative;flex:0 0 auto;border:none}
+.switch:after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.switch.on{background:var(--green)}.switch.on:after{left:25px}
+.tx{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid var(--line)}.tx:last-child{border-bottom:none}
+.tx .grow b{font-size:13px}.tx small{color:var(--muted)}
+.tx .amt{font-weight:800;font-size:13px}.amt.plus{color:var(--green)}.amt.minus{color:var(--red)}
+
+/* Daily / modal / toast */
+.modal{position:fixed;inset:0;background:rgba(3,4,12,.78);backdrop-filter:blur(6px);display:none;place-items:end center;z-index:80}
+.modal.open{display:grid}
+.sheet{background:#151731;border-radius:26px 26px 0 0;width:100%;max-width:480px;padding:22px 18px 28px;animation:up .3s;max-height:88vh;overflow-y:auto}
+@keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
+.sheet h3{font-size:20px;margin-bottom:6px}.sheet>p{color:var(--muted);font-size:13px;line-height:1.55;margin-bottom:14px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:16px}
+.day{background:#222540;border-radius:12px;padding:9px 2px;text-align:center;font-size:10px;color:var(--muted)}
+.day b{display:block;color:#fff;font-size:12px;margin-top:4px}.day.done{background:rgba(46,229,157,.16);color:#7dffc9}.day.today{border:1.5px solid var(--gold)}
+#toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,20px);background:#fff;color:#0b0c1a;font-weight:700;font-size:13px;padding:12px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:99;box-shadow:0 14px 40px rgba(0,0,0,.45);max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#ton-connect-button{display:flex;justify-content:center;margin:4px 0 12px}
+
+/* Bottom nav */
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;background:rgba(13,15,34,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:50}
+.nav button{background:none;color:#8489ad;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;font-weight:700;padding:4px 0}
+.nav button.active{color:var(--gold)}
+.nav button .icon{width:21px;height:21px}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:22px 10px;line-height:1.6}
+.ref-link{background:#0b0d20;border:1px solid var(--line);border-radius:13px;padding:12px;font-size:12px;word-break:break-all;color:#c9cdf0}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px}
+.stat-grid .card{margin:0;text-align:center}.stat-grid b{font-size:22px;display:block}.stat-grid span{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- ============ SVG ICON LIBRARY (no emojis anywhere) ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-coin" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1.2 15.5v-.9c1.9-.2 3-1.2 3-2.8 0-1.9-1.4-2.4-3.2-2.9-1.2-.3-1.7-.6-1.7-1.2 0-.7.6-1.1 1.6-1.1 1 0 1.6.4 1.7 1.3h1.9c-.1-1.5-1-2.4-2.3-2.7V6.3h-2v.9c-1.8.2-2.9 1.2-2.9 2.6 0 1.8 1.3 2.3 3.1 2.8 1.3.3 1.8.7 1.8 1.3 0 .8-.7 1.2-1.8 1.2-1.2 0-1.9-.5-2-1.5H7.5c.1 1.7 1.1 2.7 2.7 3v.9h3Z"/></symbol>
+  <symbol id="i-ton" viewBox="0 0 24 24"><path fill="currentColor" d="M12 22c-.7 0-1.4-.3-1.8-.9L3.6 9.4C3.2 8.7 3.3 8 3.7 7.4 4.1 6.9 4.8 6.6 5.6 6.6h12.8c.8 0 1.5.3 1.9.8.4.6.5 1.3.1 2L13.8 21c-.4.6-1.1 1-1.8 1ZM6.3 8.6l5.2 9.8V8.6H6.3Zm6.2 9.8 5.2-9.8h-5.2v9.8Z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.5L13 2Z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2Z"/><circle cx="16.5" cy="14" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.4 3.3-5 6.5-5s5.8 1.6 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M17.8 15.4c2 .6 3.3 2 3.7 4.6"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8 20h8M12 17c-1 1-1.5 2-1.5 3h3c0-1-.5-2-1.5-3Z"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 2.5c3 2 4.5 5.4 4.5 9l-4.5 4.5-4.5-4.5c0-3.6 1.5-7 4.5-9Z"/><circle cx="12" cy="9" r="1.8"/><path d="M7.5 13 4 17l3.5-.5M16.5 13 20 17l-3.5-.5M10 19c.5 1.2 1.2 2 2 2.5.8-.5 1.5-1.3 2-2.5"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 7 5.5 3h13L20 7M4 7h16M4 7v13h16V7M9.5 20v-6h5v6"/><path d="M4 7a2.7 2.7 0 0 0 5.3 0A2.7 2.7 0 0 0 14.7 7 2.7 2.7 0 0 0 20 7"/></symbol>
+  <symbol id="i-task" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="m8.5 12.5 2.3 2.3L16 9.5M8.5 6.8h.01M12 6.8h4"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8s-4.5.2-4.5-2.2C7.5 3.7 10 3.4 11 4.8c.7 1 1 3.2 1 3.2Zm0 0s4.5.2 4.5-2.2C16.5 3.7 14 3.4 13 4.8c-.7 1-1 3.2-1 3.2Z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3.5 11 8.5-7.5L20.5 11M6 9.5V20h12V9.5M10 20v-5h4v5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-8M20 16V6"/></symbol>
+  <symbol id="i-gem" viewBox="0 0 24 24"><path d="M7 3h10l4 6-9 12L3 9l4-6Z"/><path d="M3 9h18M12 21 8.5 9 12 3l3.5 6L12 21"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4M8.2 13.2l7.6 4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15L6 16ZM10 21a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 5.8v5.4c0 4.6 3 7.9 7 9.8 4-1.9 7-5.2 7-9.8V5.8L12 3Z"/><path d="m9 11.5 2.2 2.2L15.5 9.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="3"/><path d="M12 9V4M12 4h.01"/><circle cx="9" cy="14.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="14.5" r="1.2" fill="currentColor" stroke="none"/><path d="M2 14h2M20 14h2"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 2.8s5.5 4.6 5.5 10a5.5 5.5 0 0 1-11 0c0-1.9 1-3.5 2.2-4.9.3 1 .9 1.8 1.8 2.3C10.3 7.5 11 4.9 12 2.8Z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 3 10.5l7 2.5 2.5 7L21 3Z"/><path d="M10 13l4.5-4.5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.6 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.6-4-9s1.3-6.4 4-9Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path fill="currentColor" d="m3 18 1.2-9.5L10 13l2-7 2 7 5.8-4.5L21 18H3Zm0 2.5h18V22H3v-1.5Z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 20M20.5 16.5H7"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v11M7 10l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 14V3M7 7l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9 2.9-6Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2-1.55-2-3.46-2.36.95a7 7 0 0 0-2.42-1.4L13.7 2.6h-3.4l-.38 2.54a7 7 0 0 0-2.42 1.4l-2.36-.95-2 3.46 2 1.55a7 7 0 0 0 0 2.8l-2 1.55 2 3.46 2.36-.95a7 7 0 0 0 2.42 1.4l.38 2.54h3.4l.38-2.54a7 7 0 0 0 2.42-1.4l2.36.95 2-3.46-2-1.55c.1-.46.14-.93.14-1.4Z"/></symbol>
+</svg>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="avatar" id="avatar">T</div>
+    <div class="user-meta">
+      <b id="username">Player</b>
+      <span><svg class="icon sm" style="color:var(--green)"><use href="#i-shield"/></svg> Verified Player &middot; <span id="user-id">#0000</span></span>
+    </div>
+    <button class="icon-btn" onclick="openDaily()" aria-label="Notifications"><svg class="icon"><use href="#i-bell"/></svg><span class="dot"></span></button>
+    <button class="icon-btn" onclick="go('wallet')" aria-label="Wallet"><svg class="icon"><use href="#i-wallet"/></svg></button>
+    <button class="icon-btn" onclick="exitApp()" aria-label="Exit app"><svg class="icon"><use href="#i-x"/></svg></button>
+  </div>
+
+  <!-- ================= HOME / TAP ================= -->
+  <section class="page active" id="page-home">
+    <div class="balance-card">
+      <div class="bal-label"><svg class="icon sm"><use href="#i-coin"/></svg> Total Balance</div>
+      <div class="bal-main">
+        <div class="coin-ic"><svg class="icon lg"><use href="#i-coin"/></svg></div>
+        <strong id="balance">0</strong>
+      </div>
+      <div class="bal-sub">Approx. <b id="balance-ton">0.0000 TON</b> &middot; Profit per hour: <b id="pph">+0</b></div>
+      <div class="bal-row">
+        <div class="pill"><svg class="icon"><use href="#i-bolt"/></svg><div><b id="per-tap">+1</b><span>Per tap</span></div></div>
+        <div class="pill"><svg class="icon"><use href="#i-fire"/></svg><div><b id="streak-pill">0 days</b><span>Streak</span></div></div>
+        <div class="pill"><svg class="icon"><use href="#i-users"/></svg><div><b id="ref-pill">0</b><span>Friends</span></div></div>
+      </div>
+    </div>
+
+    <div class="level-row"><span>Level <b id="level-name">Bronze</b></span><span><b id="level-cur">0</b> / <span id="level-next">5,000</span></span></div>
+    <div class="progress"><i id="level-bar"></i></div>
+
+    <div class="quick">
+      <button onclick="openDaily()"><span class="qic q-gold"><svg class="icon"><use href="#i-gift"/></svg></span>Daily</button>
+      <button onclick="go('boost')"><span class="qic q-violet"><svg class="icon"><use href="#i-rocket"/></svg></span>Boost</button>
+      <button onclick="go('store')"><span class="qic q-cyan"><svg class="icon"><use href="#i-store"/></svg></span>Store</button>
+      <button onclick="go('rank')"><span class="qic q-green"><svg class="icon"><use href="#i-trophy"/></svg></span>Ranking</button>
+    </div>
+
+    <div class="tap-zone" id="tap-zone">
+      <div class="tap-hint"><svg class="icon sm"><use href="#i-bolt"/></svg> Tap the coin to earn</div>
+      <div class="ring"></div>
+      <button class="tap-coin" id="tap-coin" aria-label="Tap to earn">
+        <span class="coin-inner"><svg class="icon"><use href="#i-ton"/></svg><b>CAT AJIL</b></span>
+      </button>
+      <div class="boost-active" id="boost-active"></div>
+      <div class="energy">
+        <div class="energy-top"><span><svg class="icon"><use href="#i-bolt"/></svg> Energy</span><b><span id="energy">1000</span> / <span id="energy-max">1000</span></b></div>
+        <div class="energy-bar"><i id="energy-bar"></i></div>
+      </div>
+    </div>
+
+    <div class="card row" style="margin-top:16px">
+      <div class="lead-ic q-gold"><svg class="icon"><use href="#i-gift"/></svg></div>
+      <div class="grow"><b>Daily Reward Available</b><p>Claim today&apos;s reward and keep your streak alive.</p></div>
+      <button class="btn sm" onclick="openDaily()">Claim</button>
+    </div>
+    <div class="card row">
+      <div class="lead-ic q-violet"><svg class="icon"><use href="#i-bot"/></svg></div>
+      <div class="grow"><b>Offline Earnings</b><p id="offline-text">Your auto bot earns while you are away.</p></div>
+      <button class="btn sm secondary" onclick="go('boost')">Upgrade</button>
+    </div>
+  </section>
+
+  <!-- ================= TASKS ================= -->
+  <section class="page" id="page-tasks">
+    <div class="sec-title"><svg class="icon" style="color:var(--gold)"><use href="#i-task"/></svg> Tasks</div>
+    <p class="sec-sub">Complete tasks, earn coins and TON bonuses. New tasks are added every day.</p>
+    <div class="tabs" id="task-tabs">
+      <button class="active" data-ttab="all">All</button>
+      <button data-ttab="daily">Daily</button>
+      <button data-ttab="social">Social</button>
+      <button data-ttab="game">In-Game</button>
+      <button data-ttab="partner">Partners</button>
+    </div>
+    <div id="task-list"></div>
+  </section>
+
+  <!-- ================= FRIENDS / REFERRALS ================= -->
+  <section class="page" id="page-friends">
+    <div class="sec-title"><svg class="icon" style="color:var(--cyan)"><use href="#i-users"/></svg> Invite Friends</div>
+    <p class="sec-sub">Earn <b style="color:#fff">2,500 coins</b> for every friend, plus <b style="color:#fff">10% of their tap earnings</b> forever. Premium users give double.</p>
+    <div class="stat-grid">
+      <div class="card"><b id="ref-count">0</b><span>Friends Invited</span></div>
+      <div class="card"><b id="ref-earned" style="color:var(--gold)">0</b><span>Coins Earned From Refs</span></div>
+    </div>
+    <div class="card">
+      <b style="font-size:14px">Your referral link</b>
+      <div class="ref-link" id="ref-link" style="margin:10px 0">https://t.me/CatAjilBot/app?startapp=ref_0</div>
+      <div style="display:flex;gap:9px">
+        <button class="btn block" onclick="copyRef()"><svg class="icon sm"><use href="#i-copy"/></svg> Copy Link</button>
+        <button class="btn block violet" onclick="shareRef()"><svg class="icon sm"><use href="#i-share"/></svg> Share</button>
+      </div>
+    </div>
+    <div class="card">
+      <b style="font-size:14px">Referral Milestones</b>
+      <div id="ref-milestones" style="margin-top:8px"></div>
+    </div>
+    <div class="sec-title" style="font-size:16px">Your Friends</div>
+    <div id="friend-list"></div>
+  </section>
+
+  <!-- ================= LEADERBOARD ================= -->
+  <section class="page" id="page-rank">
+    <div class="sec-title"><svg class="icon" style="color:var(--gold)"><use href="#i-trophy"/></svg> Leaderboard</div>
+    <p class="sec-sub">Top tappers share a weekly prize pool of <b style="color:#fff">1,000 TON</b>.</p>
+    <div class="tabs" id="rank-tabs">
+      <button class="active" data-rtab="global">Global</button>
+      <button data-rtab="friends">Friends</button>
+      <button data-rtab="weekly">Weekly</button>
+    </div>
+    <div class="podium" id="podium"></div>
+    <div id="rank-list"></div>
+  </section>
+
+  <!-- ================= BOOST ================= -->
+  <section class="page" id="page-boost">
+    <div class="sec-title"><svg class="icon" style="color:#a892ff"><use href="#i-rocket"/></svg> Boosts</div>
+    <p class="sec-sub">Upgrade your tapping power and earn faster. Premium boosts can be paid instantly with TON.</p>
+    <div id="boost-list"></div>
+    <div class="card">
+      <div class="row">
+        <div class="lead-ic q-cyan"><svg class="icon"><use href="#i-ton"/></svg></div>
+        <div class="grow"><b>Turbo Mode x5 - Premium</b><p>5x tap earnings for 30 minutes. Paid with TON, activated instantly.</p></div>
+      </div>
+      <button class="btn ton block" style="margin-top:13px" onclick="buyTonBoost()"><svg class="icon sm"><use href="#i-ton"/></svg> Activate for 0.10 TON</button>
+    </div>
+  </section>
+
+  <!-- ================= STORE ================= -->
+  <section class="page" id="page-store">
+    <div class="sec-title"><svg class="icon" style="color:var(--cyan)"><use href="#i-store"/></svg> Store</div>
+    <p class="sec-sub">Power-ups, coin packs, skins and VIP. Pay with coins or TON - TON payments are automatic via TON Connect.</p>
+    <div class="tabs" id="store-tabs">
+      <button class="active" data-stab="all">All</button>
+      <button data-stab="power">Power-Ups</button>
+      <button data-stab="packs">Coin Packs</button>
+      <button data-stab="skins">Skins</button>
+      <button data-stab="vip">VIP</button>
+    </div>
+    <div id="store-list"></div>
+  </section>
+
+  <!-- ================= WALLET ================= -->
+  <section class="page" id="page-wallet">
+    <div class="sec-title"><svg class="icon" style="color:var(--cyan)"><use href="#i-wallet"/></svg> Wallet</div>
+    <p class="sec-sub">Connect your TON wallet for deposits, instant store payments and withdrawals.</p>
+
+    <div class="card" style="text-align:center">
+      <div class="bal-label" style="justify-content:center"><svg class="icon sm"><use href="#i-ton"/></svg> TON Balance</div>
+      <div style="font-size:34px;font-weight:900;margin:6px 0" id="ton-balance">0.0000 TON</div>
+      <p style="color:var(--muted);font-size:12px" id="wallet-status">Wallet not connected</p>
+      <div id="ton-connect-button"></div>
+      <div class="wallet-addr" id="wallet-addr" style="display:none"></div>
+      <div style="display:flex;gap:9px;margin-top:12px">
+        <button class="btn ton block" onclick="depositTon()"><svg class="icon sm"><use href="#i-download"/></svg> Deposit</button>
+        <button class="btn secondary block" onclick="document.getElementById('withdraw-box').scrollIntoView({behavior:'smooth'})"><svg class="icon sm"><use href="#i-upload"/></svg> Withdraw</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="lead-ic q-gold"><svg class="icon"><use href="#i-swap"/></svg></div>
+        <div class="grow"><b>Convert Coins to TON</b><p>Rate: 100,000 coins = 0.10 TON. Conversion is instant.</p></div>
+      </div>
+      <label>Coins to convert</label>
+      <input type="number" id="swap-amount" placeholder="e.g. 100000" min="10000" step="10000">
+      <button class="btn green block" onclick="swapCoins()">Convert Now</button>
+    </div>
+
+    <div class="card" id="withdraw-box">
+      <b style="font-size:15px">Withdraw TON</b>
+      <p style="color:var(--muted);font-size:12px;margin:5px 0 6px;line-height:1.5">Minimum 0.50 TON. Network fee 0.01 TON. Processed automatically to your connected wallet or any TON address.</p>
+      <label>Amount (TON)</label>
+      <input type="number" id="wd-amount" placeholder="0.50" min="0.5" step="0.01">
+      <label>Destination TON address</label>
+      <input type="text" id="wd-address" placeholder="UQ... or leave empty to use connected wallet">
+      <button class="btn block" onclick="withdrawTon()">Withdraw</button>
+      <div class="switch-row" style="margin-top:14px">
+        <div class="grow"><b style="font-size:13px">Auto-withdraw</b><p style="font-size:12px;color:var(--muted)">Automatically withdraw when balance reaches the threshold.</p></div>
+        <button class="switch" id="auto-wd-switch" onclick="toggleAutoWithdraw()" aria-label="Toggle auto withdraw"></button>
+      </div>
+      <label style="margin-top:10px;display:block">Auto-withdraw threshold (TON)</label>
+      <input type="number" id="auto-wd-threshold" value="5" min="1" step="0.5" onchange="saveSettings()">
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:4px">
+        <div class="lead-ic q-green"><svg class="icon"><use href="#i-shield"/></svg></div>
+        <div class="grow"><b>Payment Security</b><p>All TON payments are signed in your own wallet via TON Connect. We never hold your keys.</p></div>
+      </div>
+    </div>
+
+    <div class="sec-title" style="font-size:16px">Transaction History</div>
+    <div class="card" id="tx-list"></div>
+  </section>
+</div>
+
+<!-- DAILY REWARD MODAL -->
+<div class="modal" id="daily-modal">
+  <div class="sheet">
+    <div style="text-align:center;margin-bottom:10px"><span class="lead-ic q-gold" style="width:64px;height:64px;border-radius:20px;margin:0 auto"><svg class="icon xl"><use href="#i-gift"/></svg></span></div>
+    <h3 style="text-align:center">Daily Reward</h3>
+    <p style="text-align:center">Come back every day. Miss a day and your streak resets.</p>
+    <div class="days" id="days-grid"></div>
+    <button class="btn block" id="daily-claim-btn" onclick="claimDaily()">Claim Reward</button>
+    <button class="btn secondary block" style="margin-top:9px" onclick="closeDaily()">Later</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- BOTTOM NAV -->
+<nav class="nav">
+  <button data-nav="home" class="active"><svg class="icon"><use href="#i-home"/></svg>Home</button>
+  <button data-nav="tasks"><svg class="icon"><use href="#i-task"/></svg>Tasks</button>
+  <button data-nav="friends"><svg class="icon"><use href="#i-users"/></svg>Friends</button>
+  <button data-nav="rank"><svg class="icon"><use href="#i-trophy"/></svg>Rank</button>
+  <button data-nav="boost"><svg class="icon"><use href="#i-rocket"/></svg>Boost</button>
+  <button data-nav="store"><svg class="icon"><use href="#i-store"/></svg>Store</button>
+  <button data-nav="wallet"><svg class="icon"><use href="#i-wallet"/></svg>Wallet</button>
+</nav>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+/* ================================================================
+   CONFIG - CHANGE THESE FOR YOUR OWN BOT / DOMAIN
+================================================================ */
+const CFG = window.CAT_AJIL_CONFIG || {};
+const CONFIG = {
+  apiUrl: CFG.apiUrl || "",                       // your Cloudflare Worker URL (from config.js)
+  botUsername: CFG.botUsername || "CatAjilBot",   // your bot username, without @
+  appShortName: CFG.appShortName || "app",        // your mini app short name in BotFather
+  tonManifestUrl: CFG.tonManifestUrl || "https://cat-ajil.pages.dev/tonconnect-manifest.json",
+  merchantWallet: CFG.merchantWallet || "UQCMumvNhW5aJ755wFMBr8e30d7ZJs-dz_DK2e2uOH2yeWoq",
+  coinToTon: CFG.coinToTon || (100000 / 0.10),    // 100,000 coins = 0.10 TON
+  minWithdrawTon: CFG.minWithdrawTon || 0.50,
+  withdrawFeeTon: CFG.withdrawFeeTon != null ? CFG.withdrawFeeTon : 0.01
+};
+
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if (tg) {
+  tg.ready(); tg.expand();
+  try { tg.setHeaderColor("#070812"); tg.setBackgroundColor("#070812"); } catch(e){}
+  try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch(e){}
+  // Full screen mini app (Bot API 8.0+; silently skipped on older Telegram clients)
+  try { if (tg.requestFullscreen) tg.requestFullscreen(); } catch(e){}
+}
+const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+const myId = tgUser ? tgUser.id : Math.floor(100000 + Math.random()*899999);
+const startParam = tg && tg.initDataUnsafe ? (tg.initDataUnsafe.start_param || "") : "";
+
+/* ================= STATE ================= */
+const LEVELS = [
+  {name:"Bronze", need:0},{name:"Silver", need:5000},{name:"Gold", need:25000},
+  {name:"Platinum", need:100000},{name:"Diamond", need:500000},
+  {name:"Elite", need:2000000},{name:"Master", need:10000000},{name:"Legend", need:50000000}
+];
+const DAILY_REWARDS = [500,1000,2000,3500,5000,7500,15000];
+
+const HAD_SAVED_STATE = !!localStorage.getItem("catajil_state_v1");
+let S = JSON.parse(localStorage.getItem("catajil_state_v1") || "null") || {
+  coins: 1250, ton: 0, totalEarned: 1250, totalTaps: 0,
+  energy: 1000, tapPower: 1,
+  boosts: { multitap:0, energy:0, recharge:0, autobot:0 },
+  referrals: 0, refEarnings: 0, referredBy: startParam.startsWith("ref_") ? startParam : null, referralCredited: false,
+  claimedTasks: {}, owned: {}, skin: "gold",
+  streak: 0, lastDaily: null, lastSeen: Date.now(),
+  boostUntil: 0, boostMult: 1, turboUntil: 0,
+  autoWithdraw: false, autoThreshold: 5,
+  tx: [{type:"bonus", label:"Welcome bonus", amount:"+1,250", coin:true, time:Date.now()}]
+};
+if (S.skin === "neon") document.getElementById("tap-coin").classList.add("neon");
+
+/* Referrals are credited 100% server-side by the Cloudflare Worker
+   (from the startapp=ref_<id> parameter) - nothing to do here. */
+localStorage.removeItem("catajil_ref_pending_v1");
+
+const maxEnergy = () => 1000 + S.boosts.energy * 500;
+const rechargeRate = () => 1 + S.boosts.recharge;              // energy per second
+const perTap = () => (1 + S.boosts.multitap) * (Date.now() < S.turboUntil ? 5 : 1) * (Date.now() < S.boostUntil ? S.boostMult : 1);
+const profitPerHour = () => S.boosts.autobot * 120;
+const fmt = n => Math.floor(n).toLocaleString("en-US");
+const fmtTon = n => (Math.round(n*10000)/10000).toFixed(4);
+function save(){ S.lastSeen = Date.now(); localStorage.setItem("catajil_state_v1", JSON.stringify(S)); if (window.CatAjilCloud) window.CatAjilCloud.syncUser(S); }
+function addTx(label, amount, coin, type){ S.tx.unshift({label, amount, coin:!!coin, type:type||"info", time:Date.now()}); S.tx = S.tx.slice(0,40); }
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2400); }
+function haptic(kind){ if(tg && tg.HapticFeedback){ kind==="tap" ? tg.HapticFeedback.impactOccurred("light") : tg.HapticFeedback.notificationOccurred(kind||"success"); } }
+function addCoins(n, silent){ S.coins += n; S.totalEarned += n; if(!silent) render(); }
+
+/* ================= USER ================= */
+(function initUser(){
+  const nameEl = document.getElementById("username"), av = document.getElementById("avatar");
+  if (tgUser){
+    nameEl.textContent = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") || "Player";
+    document.getElementById("user-id").textContent = "#" + tgUser.id;
+    if (tgUser.photo_url){ av.innerHTML = '<img src="'+tgUser.photo_url+'" alt="">'; }
+    else av.textContent = (tgUser.first_name||"P")[0].toUpperCase();
+  }
+  document.getElementById("ref-link").textContent =
+    "https://t.me/" + CONFIG.botUsername + "/" + CONFIG.appShortName + "?startapp=ref_" + myId;
+  // Offline earnings from auto bot
+  const awaySec = Math.min((Date.now() - (S.lastSeen||Date.now()))/1000, 3*3600);
+  const offline = Math.floor(profitPerHour()/3600 * awaySec);
+  if (offline > 0){
+    addCoins(offline, true); addTx("Offline auto-bot earnings", "+"+fmt(offline), true, "earn");
+    document.getElementById("offline-text").textContent = "Your bot earned " + fmt(offline) + " coins while you were away.";
+  }
+})();
+
+/* ================= NAVIGATION ================= */
+function go(page){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page-"+page).classList.add("active");
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active", b.dataset.nav===page));
+  window.scrollTo({top:0, behavior:"smooth"});
+  if(page==="rank") renderRank(currentRankTab);
+  if(page==="wallet") renderWallet();
+  updateTgBack(page);
+}
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.nav)));
+
+/* Telegram NATIVE back button: inside other pages it goes back to Home,
+   on the Home screen it acts as the exit button (closes the mini app). */
+function updateTgBack(page){
+  if (!tg || !tg.BackButton) return;
+  try { tg.BackButton.show(); } catch(e){}
+}
+function exitApp(){
+  if (tg && tg.close) { try { tg.close(); } catch(e){} } else { window.close(); }
+}
+if (tg && tg.BackButton) {
+  tg.BackButton.onClick(()=>{
+    const modal = document.getElementById("daily-modal");
+    if (modal && modal.classList.contains("open")) { closeDaily(); return; }
+    const active = document.querySelector(".page.active");
+    const cur = active ? active.id.replace("page-","") : "home";
+    if (cur !== "home") go("home");
+    else exitApp();
+  });
+  tg.BackButton.show();
+}
+
+/* ================= TAP GAME ================= */
+const coinBtn = document.getElementById("tap-coin"), zone = document.getElementById("tap-zone");
+/* Anti-cheat: max 15 taps/sec, perfectly-even auto-clicker intervals are ignored.
+   Identity is verified on every sync by the Cloudflare Worker (Telegram initData),md. */
+let _tapTimes = [], _suspicious = 0;
+function tapAllowed(){
+  const now = Date.now();
+  _tapTimes = _tapTimes.filter(t => now - t < 1000);
+  if (_tapTimes.length >= 15){ _suspicious++; return false; }
+  if (_tapTimes.length >= 5){
+    const gaps = []; for (let i=1;i<_tapTimes.length;i++) gaps.push(_tapTimes[i]-_tapTimes[i-1]);
+    const avg = gaps.reduce((a,b)=>a+b,0)/gaps.length;
+    const variance = gaps.reduce((a,b)=>a+Math.pow(b-avg,2),0)/gaps.length;
+    if (variance < 4 && avg > 20){ _suspicious++; if (_suspicious > 3) return false; }
+  }
+  _tapTimes.push(now); return true;
+}
+coinBtn.addEventListener("pointerdown", e=>{
+  if (!tapAllowed()){ return; }
+  const cost = 1;
+  if (S.energy < cost){ toast("Out of energy. Wait for recharge or buy a refill in the Store."); haptic("error"); return; }
+  S.energy -= cost;
+  const gain = perTap();
+  addCoins(gain, true); S.totalTaps++;
+  // check tap tasks progress is read live from totalTaps
+  haptic("tap");
+  const rect = zone.getBoundingClientRect();
+  const el = document.createElement("div");
+  el.className = "float-num"; el.textContent = "+" + gain;
+  el.style.left = ((e.clientX||rect.left+rect.width/2) - rect.left - 14) + "px";
+  el.style.top  = ((e.clientY||rect.top+100) - rect.top - 10) + "px";
+  zone.appendChild(el); setTimeout(()=>el.remove(), 860);
+  save(); render();
+});
+setInterval(()=>{ // energy recharge + auto bot, once per second
+  if (S.energy < maxEnergy()) S.energy = Math.min(maxEnergy(), S.energy + rechargeRate());
+  if (S.boosts.autobot > 0) addCoins(profitPerHour()/3600, true);
+  render(); save();
+}, 1000);
+
+/* ================= RENDER ================= */
+function currentLevel(){ let i=0; LEVELS.forEach((l,idx)=>{ if(S.totalEarned>=l.need) i=idx; }); return i; }
+function render(){
+  document.getElementById("balance").textContent = fmt(S.coins);
+  document.getElementById("balance-ton").textContent = fmtTon(S.coins / CONFIG.coinToTon + S.ton) + " TON";
+  document.getElementById("pph").textContent = "+" + fmt(profitPerHour());
+  document.getElementById("per-tap").textContent = "+" + perTap();
+  document.getElementById("streak-pill").textContent = S.streak + " days";
+  document.getElementById("ref-pill").textContent = S.referrals;
+  document.getElementById("energy").textContent = Math.floor(S.energy);
+  document.getElementById("energy-max").textContent = maxEnergy();
+  document.getElementById("energy-bar").style.width = (S.energy/maxEnergy()*100) + "%";
+  const li = currentLevel(), cur = LEVELS[li], next = LEVELS[li+1];
+  document.getElementById("level-name").textContent = cur.name + " " + (li+1);
+  if (next){
+    document.getElementById("level-cur").textContent = fmt(S.totalEarned);
+    document.getElementById("level-next").textContent = fmt(next.need);
+    document.getElementById("level-bar").style.width = Math.min(100,(S.totalEarned-cur.need)/(next.need-cur.need)*100) + "%";
+  } else {
+    document.getElementById("level-cur").textContent = fmt(S.totalEarned);
+    document.getElementById("level-next").textContent = "MAX";
+    document.getElementById("level-bar").style.width = "100%";
+  }
+  const ba = document.getElementById("boost-active");
+  const activeBoost = Date.now() < S.turboUntil ? "Turbo x5 active" : (Date.now() < S.boostUntil ? ("x"+S.boostMult+" booster active") : "");
+  ba.style.display = activeBoost ? "block" : "none";
+  if (activeBoost) ba.textContent = activeBoost + " - earnings multiplied";
+  document.getElementById("ref-count").textContent = S.referrals;
+  document.getElementById("ref-earned").textContent = fmt(S.refEarnings);
+}
+
+/* ================= DAILY REWARD ================= */
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function dailyAvailable(){ return S.lastDaily !== todayStr(); }
+function openDaily(){
+  const grid = document.getElementById("days-grid"); grid.innerHTML = "";
+  DAILY_REWARDS.forEach((r,i)=>{
+    const d = document.createElement("div");
+    d.className = "day" + (i < S.streak % 7 ? " done" : "") + (i === S.streak % 7 && dailyAvailable() ? " today" : "");
+    d.innerHTML = "Day " + (i+1) + "<b>" + fmt(r) + "</b>"; grid.appendChild(d);
+  });
+  const btn = document.getElementById("daily-claim-btn");
+  btn.disabled = !dailyAvailable();
+  btn.textContent = dailyAvailable() ? "Claim " + fmt(DAILY_REWARDS[S.streak % 7]) + " Coins" : "Already claimed today";
+  document.getElementById("daily-modal").classList.add("open");
+}
+function closeDaily(){ document.getElementById("daily-modal").classList.remove("open"); }
+function claimDaily(){
+  if (!dailyAvailable()) return;
+  const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+  S.streak = (S.lastDaily === yesterday) ? S.streak + 1 : 1;
+  const reward = DAILY_REWARDS[(S.streak-1) % 7];
+  S.lastDaily = todayStr(); addCoins(reward); addTx("Daily reward - Day " + S.streak, "+"+fmt(reward), true, "earn");
+  haptic("success"); toast("Daily reward claimed: +" + fmt(reward) + " coins"); save(); render(); openDaily(); renderTasks(currentTaskTab);
+}
+
+/* ================= TASKS ================= */
+let TASKS = [
+  {id:"daily1", cat:"daily", icon:"i-gift", color:"q-gold", title:"Daily Check-In", desc:"Open the Daily Reward and claim today.", reward:500, check:()=>!!S.lastDaily && S.lastDaily===todayStr()},
+  {id:"tap100", cat:"game", icon:"i-bolt", color:"q-gold", title:"Tap 100 Times", desc:"Tap the coin 100 times in total.", reward:750, prog:()=>Math.min(S.totalTaps,100)+"/100", check:()=>S.totalTaps>=100},
+  {id:"tap1000", cat:"game", icon:"i-fire", color:"q-violet", title:"Tap 1,000 Times", desc:"Reach 1,000 total taps.", reward:3000, prog:()=>fmt(Math.min(S.totalTaps,1000))+"/1,000", check:()=>S.totalTaps>=1000},
+  {id:"lvl5", cat:"game", icon:"i-chart", color:"q-cyan", title:"Reach Level 3", desc:"Grow your total earnings to Silver level and beyond.", reward:4000, check:()=>currentLevel()>=2},
+  {id:"boost1", cat:"game", icon:"i-rocket", color:"q-violet", title:"Buy Any Boost", desc:"Purchase your first boost upgrade.", reward:1500, check:()=>Object.values(S.boosts).some(v=>v>0)},
+  {id:"join_tg", cat:"social", icon:"i-send", color:"q-cyan", title:"Join Our Telegram Channel", desc:"Join the official channel for news and drops.", reward:1000, link:"https://t.me/telegram", action:true},
+  {id:"join_chat", cat:"social", icon:"i-users", color:"q-green", title:"Join Community Chat", desc:"Say hello in the community group.", reward:1000, link:"https://t.me/telegram", action:true},
+  {id:"follow_x", cat:"social", icon:"i-globe", color:"q-violet", title:"Follow on X", desc:"Follow the project page on X.", reward:800, link:"https://x.com/telegram", action:true},
+  {id:"watch_yt", cat:"social", icon:"i-globe", color:"q-gold", title:"Watch Trailer on YouTube", desc:"Watch the launch trailer.", reward:600, link:"https://youtube.com", action:true},
+  {id:"invite1", cat:"daily", icon:"i-users", color:"q-green", title:"Invite 1 Friend", desc:"Bring one friend with your referral link.", reward:2500, prog:()=>Math.min(S.referrals,1)+"/1", check:()=>S.referrals>=1},
+  {id:"invite5", cat:"daily", icon:"i-users", color:"q-green", title:"Invite 5 Friends", desc:"Bring five friends with your referral link.", reward:10000, prog:()=>Math.min(S.referrals,5)+"/5", check:()=>S.referrals>=5},
+  {id:"partner1", cat:"partner", icon:"i-gem", color:"q-cyan", title:"Try Partner App", desc:"Open our partner mini app and create an account.", reward:5000, link:"https://t.me/telegram", action:true},
+  {id:"wallet1", cat:"partner", icon:"i-wallet", color:"q-violet", title:"Connect TON Wallet", desc:"Connect a wallet in the Wallet tab.", reward:2000, check:()=>!!walletAddress}
+];
+let currentTaskTab = "all";
+document.querySelectorAll("#task-tabs button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#task-tabs button").forEach(x=>x.classList.remove("active")); b.classList.add("active");
+  renderTasks(b.dataset.ttab);
+}));
+function renderTasks(tab){
+  currentTaskTab = tab || "all";
+  const list = document.getElementById("task-list"); list.innerHTML = "";
+  TASKS.filter(t=>currentTaskTab==="all"||t.cat===currentTaskTab).forEach(t=>{
+    const claimed = !!S.claimedTasks[t.id];
+    const ready = t.check ? t.check() : !!S.claimedTasks[t.id+"_done"];
+    const card = document.createElement("div"); card.className = "card row";
+    card.innerHTML =
+      '<div class="lead-ic '+t.color+'"><svg class="icon"><use href="#'+t.icon+'"/></svg></div>' +
+      '<div class="grow"><b>'+t.title+'</b><p>'+t.desc+(t.prog?' &middot; Progress: '+t.prog():'')+'</p></div>' +
+      '<div style="text-align:right"><div class="reward"><svg class="icon sm"><use href="#i-coin"/></svg> '+fmt(t.reward)+'</div>' +
+      (claimed ? '<button class="btn sm secondary" disabled style="margin-top:7px"><svg class="icon sm"><use href="#i-check"/></svg> Done</button>'
+        : t.link && !ready ? '<button class="btn sm violet" style="margin-top:7px" onclick="doTaskLink(\''+t.id+'\')">Start</button>'
+        : '<button class="btn sm" style="margin-top:7px" '+(ready?'':'disabled')+' onclick="claimTask(\''+t.id+'\')">Claim</button>') +
+      '</div>';
+    list.appendChild(card);
+  });
+  if (!list.children.length) list.innerHTML = '<div class="empty">No tasks in this category yet.</div>';
+}
+function doTaskLink(id){
+  const t = TASKS.find(x=>x.id===id);
+  if (tg) tg.openLink(t.link); else window.open(t.link, "_blank");
+  setTimeout(()=>{ S.claimedTasks[id+"_done"] = true; save(); renderTasks(currentTaskTab); toast("Task ready to claim"); }, 1500);
+}
+function claimTask(id){
+  const t = TASKS.find(x=>x.id===id); if(!t || S.claimedTasks[id]) return;
+  S.claimedTasks[id] = true; addCoins(t.reward); addTx("Task: " + t.title, "+"+fmt(t.reward), true, "earn");
+  haptic("success"); toast("+" + fmt(t.reward) + " coins claimed"); save(); render(); renderTasks(currentTaskTab);
+}
+
+/* ================= REFERRALS ================= */
+function copyRef(){
+  const link = document.getElementById("ref-link").textContent.trim();
+  if (navigator.clipboard) navigator.clipboard.writeText(link).then(()=>toast("Referral link copied"));
+  else toast(link);
+}
+function shareRef(){
+  const link = document.getElementById("ref-link").textContent.trim();
+  const url = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent("Join me on CAT AJIL and earn TON by tapping. Start with a welcome bonus.");
+  if (tg) tg.openTelegramLink(url); else window.open(url, "_blank");
+}
+function renderFriends(){
+  const ms = [[1,2500],[3,7500],[5,15000],[10,40000],[25,120000],[50,300000],[100,750000]];
+  const box = document.getElementById("ref-milestones"); box.innerHTML = "";
+  ms.forEach(([n,r])=>{
+    const done = S.referrals >= n, claimed = !!S.claimedTasks["ms_"+n];
+    const row = document.createElement("div"); row.className = "row"; row.style.padding = "8px 0";
+    row.innerHTML = '<div class="grow"><b style="font-size:13px">Invite '+n+' friends</b><p>+'+fmt(r)+' coins</p></div>' +
+      (claimed ? '<span class="reward" style="color:var(--green)">Claimed</span>'
+        : '<button class="btn sm" '+(done?'':'disabled')+' onclick="claimMilestone('+n+','+r+')">Claim</button>');
+    box.appendChild(row);
+  });
+  const names = ["Alex","Maria","John","Sofia","David","Emma","Liam","Olivia"];
+  const fl = document.getElementById("friend-list");
+  if (!S.referrals){ fl.innerHTML = '<div class="card empty">No friends yet. Share your link and start earning 10% of everything they tap.</div>'; return; }
+  fl.innerHTML = "";
+  for (let i=0;i<Math.min(S.referrals,8);i++){
+    const earned = 1250 + i*640;
+    const c = document.createElement("div"); c.className = "card row";
+    c.innerHTML = '<div class="avatar" style="width:42px;height:42px;font-size:15px">'+names[i%names.length][0]+'</div><div class="grow"><b>'+names[i%names.length]+' '+(i+1)+'</b><p>Level '+(2+i%5)+' &middot; Active today</p></div><div class="reward">+'+fmt(earned)+'</div>';
+    fl.appendChild(c);
+  }
+}
+function claimMilestone(n,r){
+  if (S.claimedTasks["ms_"+n] || S.referrals < n) return;
+  S.claimedTasks["ms_"+n] = true; S.refEarnings += r; addCoins(r); addTx("Referral milestone: "+n+" friends", "+"+fmt(r), true, "earn");
+  toast("Milestone claimed: +" + fmt(r)); save(); render(); renderFriends();
+}
+// Demo helper: long-press the referral count in dev to simulate an invite is intentionally NOT included.
+// Real referrals should be credited by your bot backend when a new user starts with ?startapp=ref_<id>.
+
+/* ================= LEADERBOARD ================= */
+const LEADERS = [
+  {name:"CryptoKing", score:48200000},{name:"TonWhale", score:41950000},{name:"DiamondHands", score:38700000},
+  {name:"TapMaster", score:31200000},{name:"MoonRider", score:27650000},{name:"GoldFinger", score:22100000},
+  {name:"PixelPro", score:18400000},{name:"NightOwl", score:14900000},{name:"TurboTap", score:11200000},{name:"StarLord", score:8900000}
+];
+let currentRankTab = "global";
+document.querySelectorAll("#rank-tabs button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#rank-tabs button").forEach(x=>x.classList.remove("active")); b.classList.add("active");
+  renderRank(b.dataset.rtab);
+}));
+function renderRank(tab){
+  currentRankTab = tab;
+  let data = LEADERS.map(x=>({...x}));
+  if (tab==="weekly") data = data.map((x,i)=>({...x, score: Math.floor(x.score/(6+i))}));
+  if (tab==="friends") data = data.slice(0,4);
+  const me = {name: tgUser ? (tgUser.first_name||"You") : "You", score: S.totalEarned, me:true};
+  data.push(me); data.sort((a,b)=>b.score-a.score);
+  const top3 = data.slice(0,3), order = [top3[1], top3[0], top3[2]].filter(Boolean);
+  const pod = document.getElementById("podium"); pod.innerHTML = "";
+  order.forEach(p=>{
+    const rank = data.indexOf(p)+1;
+    const d = document.createElement("div"); d.className = "pod" + (rank===1 ? " first" : "");
+    d.innerHTML = (rank===1 ? '<svg class="icon" style="color:var(--gold);margin-bottom:4px"><use href="#i-crown"/></svg>' : '') +
+      '<div class="pava">'+p.name[0]+'</div><b>'+p.name+(p.me?" (You)":"")+'</b><span>'+fmt(p.score)+'</span><p style="font-size:11px;color:var(--muted);margin-top:3px">Rank #'+rank+'</p>';
+    pod.appendChild(d);
+  });
+  const list = document.getElementById("rank-list"); list.innerHTML = "";
+  data.slice(0,10).forEach((p,i)=>{
+    const c = document.createElement("div"); c.className = "card row" + (p.me ? " me-row" : "");
+    c.innerHTML = '<div class="rank-num '+(i<3?"top":"")+'">'+(i+1)+'</div><div class="avatar" style="width:40px;height:40px;font-size:14px">'+p.name[0]+'</div><div class="grow"><b>'+p.name+(p.me?" (You)":"")+'</b><p>Level '+(3+i%6)+'</p></div><div class="reward"><svg class="icon sm"><use href="#i-coin"/></svg> '+fmt(p.score)+'</div>';
+    list.appendChild(c);
+  });
+}
+
+/* ================= BOOSTS ================= */
+let BOOSTS = [
+  {key:"multitap", icon:"i-bolt", color:"q-gold", name:"Multitap", desc:"Increase coins per tap by +1.", base:1000},
+  {key:"energy", icon:"i-bolt", color:"q-cyan", name:"Energy Limit", desc:"Increase max energy by +500.", base:800},
+  {key:"recharge", icon:"i-clock", color:"q-violet", name:"Recharging Speed", desc:"Recharge energy +1 per second faster.", base:1500},
+  {key:"autobot", icon:"i-bot", color:"q-green", name:"Auto Tap Bot", desc:"Earns 120 coins/hour per level, even offline (up to 3h).", base:5000}
+];
+function boostCost(b){ return Math.floor(b.base * Math.pow(2.2, S.boosts[b.key])); }
+function renderBoosts(){
+  const list = document.getElementById("boost-list"); list.innerHTML = "";
+  BOOSTS.forEach(b=>{
+    const lvl = S.boosts[b.key], cost = boostCost(b);
+    const dots = Array.from({length:10},(_,i)=>'<i class="'+(i<lvl?"on":"")+'"></i>').join("");
+    const c = document.createElement("div"); c.className = "card";
+    c.innerHTML = '<div class="row"><div class="lead-ic '+b.color+'"><svg class="icon"><use href="#'+b.icon+'"/></svg></div>' +
+      '<div class="grow"><b>'+b.name+' &middot; Level '+lvl+'</b><p>'+b.desc+'</p><div class="lvl-dots">'+dots+'</div></div></div>' +
+      '<button class="btn block" style="margin-top:12px" '+(S.coins>=cost?"":"disabled")+' onclick="buyBoost(\''+b.key+'\')">' +
+      '<svg class="icon sm"><use href="#i-coin"/></svg> Upgrade - '+fmt(cost)+' coins</button>';
+    list.appendChild(c);
+  });
+}
+function buyBoost(key){
+  const b = BOOSTS.find(x=>x.key===key), cost = boostCost(b);
+  if (S.coins < cost){ toast("Not enough coins"); return; }
+  S.coins -= cost; S.boosts[key]++;
+  if (key==="energy") S.energy = maxEnergy();
+  addTx("Boost: " + b.name + " Lv." + S.boosts[key], "-"+fmt(cost), true, "spend");
+  haptic("success"); toast(b.name + " upgraded to level " + S.boosts[key]); save(); render(); renderBoosts(); renderTasks(currentTaskTab);
+}
+async function buyTonBoost(){
+  const ok = await sendTon(0.10, "CAT AJIL Turbo Mode x5");
+  if (ok){ S.turboUntil = Date.now() + 30*60*1000; addTx("Turbo Mode x5 (30 min)", "-0.1000 TON", false, "spend"); toast("Turbo Mode activated for 30 minutes"); save(); render(); }
+}
+
+/* ================= STORE ================= */
+let STORE = [
+  {id:"refill", cat:"power", icon:"i-bolt", color:"q-gold", name:"Full Energy Refill", desc:"Instantly restore 100% energy.", price:1500, cur:"coin"},
+  {id:"x2", cat:"power", icon:"i-fire", color:"q-violet", name:"2x Booster - 1 Hour", desc:"Double all tap earnings for 1 hour.", price:4000, cur:"coin"},
+  {id:"x2ton", cat:"power", icon:"i-fire", color:"q-cyan", name:"2x Booster - 1 Hour (TON)", desc:"Same booster, paid instantly with TON.", price:0.05, cur:"ton", tag:"Fast"},
+  {id:"pack_s", cat:"packs", icon:"i-coin", color:"q-gold", name:"Starter Pack", desc:"Get 10,000 coins instantly.", price:0.10, cur:"ton", give:10000},
+  {id:"pack_m", cat:"packs", icon:"i-box", color:"q-violet", name:"Pro Pack", desc:"Get 60,000 coins instantly.", price:0.45, cur:"ton", give:60000, tag:"Popular"},
+  {id:"pack_l", cat:"packs", icon:"i-gem", color:"q-cyan", name:"Whale Pack", desc:"Get 350,000 coins instantly.", price:1.99, cur:"ton", give:350000, tag:"Best Value"},
+  {id:"mystery", cat:"packs", icon:"i-gift", color:"q-green", name:"Mystery Box", desc:"Win between 2,000 and 50,000 coins.", price:3000, cur:"coin"},
+  {id:"skin_neon", cat:"skins", icon:"i-gem", color:"q-cyan", name:"Neon Coin Skin", desc:"A glowing blue coin for the tap screen.", price:8000, cur:"coin"},
+  {id:"vip", cat:"vip", icon:"i-crown", color:"q-gold", name:"VIP Pass - 30 Days", desc:"+20% on all earnings, exclusive badge, priority withdrawals.", price:0.99, cur:"ton", tag:"VIP"}
+];
+let currentStoreTab = "all";
+document.querySelectorAll("#store-tabs button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#store-tabs button").forEach(x=>x.classList.remove("active")); b.classList.add("active");
+  renderStore(b.dataset.stab);
+}));
+function renderStore(tab){
+  currentStoreTab = tab || "all";
+  const list = document.getElementById("store-list"); list.innerHTML = "";
+  STORE.filter(i=>currentStoreTab==="all"||i.cat===currentStoreTab).forEach(item=>{
+    const ownedSkin = item.id==="skin_neon" && S.skin==="neon";
+    const c = document.createElement("div"); c.className = "card";
+    c.innerHTML = '<div class="row"><div class="lead-ic '+item.color+'"><svg class="icon"><use href="#'+item.icon+'"/></svg></div>' +
+      '<div class="grow"><b>'+item.name+'</b><p>'+item.desc+'</p></div>' + (item.tag?'<span class="tag '+(item.tag==="VIP"?"":"green")+'">'+item.tag+'</span>':"") + '</div>' +
+      '<button class="btn block '+(item.cur==="ton"?"ton":"")+'" style="margin-top:12px" '+(ownedSkin?"disabled":"")+' onclick="buyStore(\''+item.id+'\')">' +
+      (ownedSkin ? "Equipped" : '<svg class="icon sm"><use href="#'+(item.cur==="ton"?"i-ton":"i-coin")+'"/></svg> Buy - ' + (item.cur==="ton" ? item.price.toFixed(2)+" TON" : fmt(item.price)+" coins")) + '</button>';
+    list.appendChild(c);
+  });
+}
+async function buyStore(id){
+  const item = STORE.find(x=>x.id===id); if(!item) return;
+  if (item.cur === "ton"){
+    const ok = await sendTon(item.price, "CAT AJIL Store: " + item.name);
+    if (!ok) return;
+    addTx("Store: " + item.name, "-" + item.price.toFixed(4) + " TON", false, "spend");
+  } else {
+    if (S.coins < item.price){ toast("Not enough coins"); haptic("error"); return; }
+    S.coins -= item.price; addTx("Store: " + item.name, "-"+fmt(item.price), true, "spend");
+  }
+  // Apply item
+  if (item.id==="refill"){ S.energy = maxEnergy(); toast("Energy fully restored"); }
+  else if (item.id==="x2" || item.id==="x2ton"){ S.boostUntil = Date.now()+3600000; S.boostMult = 2; toast("2x booster active for 1 hour"); }
+  else if (item.give){ addCoins(item.give, true); toast("+" + fmt(item.give) + " coins added"); }
+  else if (item.id==="mystery"){ const win = 2000 + Math.floor(Math.random()*48000); addCoins(win, true); addTx("Mystery Box prize", "+"+fmt(win), true, "earn"); toast("Mystery Box: you won " + fmt(win) + " coins"); }
+  else if (item.id==="skin_neon"){ S.skin = "neon"; document.getElementById("tap-coin").classList.add("neon"); toast("Neon skin equipped"); }
+  else if (item.id==="vip"){ S.owned.vipUntil = Date.now()+30*86400000; toast("VIP Pass active for 30 days"); }
+  S.owned[id] = Date.now(); haptic("success"); save(); render(); renderStore(currentStoreTab);
+}
+
+/* ================= TON CONNECT / WALLET ================= */
+let tonConnectUI = null, walletAddress = "";
+try {
+  tonConnectUI = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: CONFIG.tonManifestUrl, buttonRootId: "ton-connect-button" });
+  tonConnectUI.onStatusChange(wallet=>{
+    walletAddress = wallet ? wallet.account.address : "";
+    renderWallet(); renderTasks(currentTaskTab);
+  });
+} catch(e){ console.warn("TON Connect init failed - set a valid manifest URL in CONFIG.", e); }
+
+function shortAddr(a){ return a ? a.slice(0,6) + "..." + a.slice(-6) : ""; }
+function renderWallet(){
+  document.getElementById("ton-balance").textContent = fmtTon(S.ton) + " TON";
+  const status = document.getElementById("wallet-status"), addr = document.getElementById("wallet-addr");
+  if (walletAddress){
+    status.textContent = "Wallet connected";
+    addr.style.display = "block"; addr.textContent = walletAddress;
+    const wd = document.getElementById("wd-address"); if (!wd.value) wd.placeholder = "Connected: " + shortAddr(walletAddress);
+  } else { status.textContent = "Wallet not connected"; addr.style.display = "none"; }
+  document.getElementById("auto-wd-switch").classList.toggle("on", !!S.autoWithdraw);
+  document.getElementById("auto-wd-threshold").value = S.autoThreshold || 5;
+  const txBox = document.getElementById("tx-list");
+  if (!S.tx.length){ txBox.innerHTML = '<div class="empty">No transactions yet.</div>'; return; }
+  txBox.innerHTML = S.tx.map(t=>
+    '<div class="tx"><div class="lead-ic '+(String(t.amount).startsWith("+")?"q-green":"q-violet")+'" style="width:38px;height:38px;border-radius:11px"><svg class="icon sm"><use href="#'+(t.coin?"i-coin":"i-ton")+'"/></svg></div>' +
+    '<div class="grow"><b>'+t.label+'</b><br><small>'+new Date(t.time).toLocaleString()+'</small></div>' +
+    '<div class="amt '+(String(t.amount).startsWith("+")?"plus":"minus")+'">'+t.amount+(t.coin?"":"")+'</div></div>'
+  ).join("");
+}
+async function sendTon(amountTon, comment){
+  if (!tonConnectUI || !walletAddress){ toast("Connect your TON wallet first"); go("wallet"); return false; }
+  try {
+    const tx = {
+      validUntil: Math.floor(Date.now()/1000) + 600,
+      messages: [{ address: CONFIG.merchantWallet, amount: String(Math.floor(amountTon * 1e9)) /* nanotons */ }]
+    };
+    await tonConnectUI.sendTransaction(tx);
+    toast("Payment sent: " + amountTon.toFixed(2) + " TON");
+    return true;
+  } catch(e){ toast("Payment cancelled or failed"); return false; }
+}
+async function depositTon(){
+  if (!walletAddress){ toast("Connect your TON wallet first"); return; }
+  const amount = parseFloat(prompt("How much TON do you want to deposit?", "0.50"));
+  if (!amount || amount <= 0) return;
+  // In production, verify the incoming transfer on your backend / via toncenter API before crediting.
+  const ok = await sendTon(amount, "CAT AJIL Deposit");
+  if (ok){ S.ton += amount; addTx("Deposit", "+"+fmtTon(amount)+" TON", false, "earn"); save(); render(); renderWallet(); checkAutoWithdraw(); }
+}
+function swapCoins(){
+  const amt = parseInt(document.getElementById("swap-amount").value, 10);
+  if (!amt || amt < 10000){ toast("Minimum conversion is 10,000 coins"); return; }
+  if (S.coins < amt){ toast("Not enough coins"); return; }
+  const tonGain = amt / CONFIG.coinToTon;
+  S.coins -= amt; S.ton += tonGain;
+  addTx("Converted coins to TON", "+"+fmtTon(tonGain)+" TON", false, "earn");
+  addTx("Conversion spend", "-"+fmt(amt), true, "spend");
+  haptic("success"); toast("Converted to " + fmtTon(tonGain) + " TON"); save(); render(); renderWallet(); checkAutoWithdraw();
+}
+async function withdrawTon(){
+  const amt = parseFloat(document.getElementById("wd-amount").value);
+  const addr = document.getElementById("wd-address").value.trim() || walletAddress;
+  if (!amt || amt < CONFIG.minWithdrawTon){ toast("Minimum withdrawal is " + CONFIG.minWithdrawTon.toFixed(2) + " TON"); return; }
+  if (amt + CONFIG.withdrawFeeTon > S.ton){ toast("Insufficient TON balance (including fee)"); return; }
+  if (!addr || addr.length < 40){ toast("Enter a valid TON address or connect your wallet"); return; }
+  const rc = window.CAT_AJIL_REMOTE && window.CAT_AJIL_REMOTE.config;
+  if (rc && rc.withdrawEnabled === false){ toast("Withdrawals are currently disabled by admin"); return; }
+  try {
+    const resp = await CatAjilCloud.createWithdrawalRequest(myId, amt, addr);
+    S.ton = typeof resp.ton === "number" ? resp.ton : (S.ton - (amt + CONFIG.withdrawFeeTon));
+    addTx("Withdrawal to " + shortAddr(addr), "-"+fmtTon(amt)+" TON", false, "spend");
+    haptic("success"); toast("Withdrawal submitted: " + fmtTon(amt) + " TON");
+  } catch(e){
+    const msgs = { withdraw_disabled:"Withdrawals are currently disabled by admin",
+      too_small:"Minimum withdrawal is " + (e.detail && e.detail.min ? e.detail.min.toFixed(2) : CONFIG.minWithdrawTon.toFixed(2)) + " TON",
+      insufficient:"Insufficient TON balance (including fee)",
+      bad_address:"Enter a valid TON address", no_account:"Account not found",
+      rate_limited:"Too many requests - try again soon" };
+    toast(msgs[e.code] || "Withdrawal failed. Please try again."); haptic("error");
+  }
+  save(); render(); renderWallet();
+}
+function toggleAutoWithdraw(){ S.autoWithdraw = !S.autoWithdraw; saveSettings(); toast("Auto-withdraw " + (S.autoWithdraw ? "ON" : "OFF")); }
+function saveSettings(){
+  S.autoThreshold = parseFloat(document.getElementById("auto-wd-threshold").value) || 5;
+  save(); renderWallet();
+}
+function checkAutoWithdraw(){
+  if (S.autoWithdraw && walletAddress && S.ton >= S.autoThreshold){
+    const amt = S.ton - CONFIG.withdrawFeeTon;
+    S.ton = 0; addTx("Auto-withdrawal to " + shortAddr(walletAddress), "-"+fmtTon(amt)+" TON", false, "spend");
+    toast("Auto-withdrawal sent: " + fmtTon(amt) + " TON"); save(); renderWallet();
+  }
+}
+
+/* ================= LIVE CONTROL (Cloudflare Worker) =================
+   Tasks / store / boosts / app config arrive from your backend through the
+   "catajil:remote-data" event below - edit them in the admin panel. */
+window.addEventListener("catajil:remote-data", e => {
+  const r = e.detail || {};
+  if (Array.isArray(r.tasks) && r.tasks.length){
+    // Remote tasks replace editable fields; local check/prog logic is kept by id.
+    const local = {}; TASKS.forEach(t => local[t.id] = t);
+    TASKS = r.tasks.map(rt => ({ ...(local[rt.id] || {}), ...rt,
+      check: local[rt.id] ? local[rt.id].check : (()=>!!S.claimedTasks[rt.id+"_done"]),
+      prog: local[rt.id] ? local[rt.id].prog : undefined,
+      action: !!rt.link }));
+    renderTasks(currentTaskTab);
+  }
+  if (Array.isArray(r.store) && r.store.length){ STORE = r.store; renderStore(currentStoreTab); }
+  if (Array.isArray(r.boosts) && r.boosts.length){
+    BOOSTS = r.boosts.map(rb => ({ ...BOOSTS.find(b=>b.key===rb.key) || {}, ...rb, key: rb.key || rb.id }));
+    renderBoosts();
+  }
+  if (r.config && typeof r.config.minWithdrawTon === "number") CONFIG.minWithdrawTon = r.config.minWithdrawTon;
+  render();
+});
+
+/* ================= CLOUD BOOT (Cloudflare Worker) =================
+   Opens a verified session with the backend, restores cross-device
+   progress, and applies the live remote config. Referral crediting and
+   withdrawals are handled server-side only. */
+(async function cloudBoot(){
+  try {
+    if (window.CatAjilCloud){
+      const serverUser = await CatAjilCloud.init(myId, S, startParam);
+      if (serverUser && typeof serverUser.coins === "number"){
+        const serverTs = serverUser.lastSeen || serverUser.updatedAt || 0;
+        const shouldRestore = !HAD_SAVED_STATE || serverTs > (S.lastSeen||0) + 30;
+        if (shouldRestore){
+          S.coins = serverUser.coins;
+          S.ton = typeof serverUser.ton === "number" ? serverUser.ton : S.ton;
+          S.totalEarned = typeof serverUser.totalEarned === "number" ? serverUser.totalEarned : S.totalEarned;
+          S.totalTaps = serverUser.totalTaps || S.totalTaps;
+          if (typeof serverUser.energy === "number") S.energy = serverUser.energy;
+          S.boosts = Object.assign({}, S.boosts, serverUser.boosts || {});
+          S.referrals = serverUser.referrals || S.referrals;
+          S.refEarnings = typeof serverUser.refEarnings === "number" ? serverUser.refEarnings : S.refEarnings;
+          if (serverUser.claimedTasks && Object.keys(serverUser.claimedTasks).length) S.claimedTasks = serverUser.claimedTasks;
+          if (serverUser.owned && Object.keys(serverUser.owned).length) S.owned = serverUser.owned;
+          if (serverUser.skin) S.skin = serverUser.skin;
+          S.streak = serverUser.streak || S.streak;
+          if (serverUser.lastDaily) S.lastDaily = serverUser.lastDaily;
+          S.lastSeen = serverUser.lastSeen || S.lastSeen;
+          S.boostUntil = serverUser.boostUntil || 0;
+          S.boostMult = serverUser.boostMult || 1;
+          S.turboUntil = serverUser.turboUntil || 0;
+          S.autoWithdraw = !!serverUser.autoWithdraw;
+          if (typeof serverUser.autoThreshold === "number") S.autoThreshold = serverUser.autoThreshold;
+          if (Array.isArray(serverUser.tx) && serverUser.tx.length) S.tx = serverUser.tx;
+          if (S.skin === "neon") document.getElementById("tap-coin").classList.add("neon");
+          save();
+        }
+      }
+    }
+  } catch(e) { console.warn("cloud boot failed", e); }
+  render(); renderTasks(currentTaskTab); renderFriends(); renderBoosts(); renderStore(currentStoreTab); renderWallet();
+})();
+window.addEventListener("catajil:server-state", e => {
+  if (e && e.detail && typeof e.detail.coins === "number") { S.coins = e.detail.coins; S.ton = e.detail.ton; render(); }
+});
+
+/* ================= INIT ================= */
+render(); renderTasks("all"); renderFriends(); renderBoosts(); renderStore("all"); renderWallet();
+if (dailyAvailable()) setTimeout(openDaily, 700);
+setInterval(checkAutoWithdraw, 30000);
+</script>
+</body>
+</html>
